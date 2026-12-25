@@ -55,7 +55,7 @@ class MainActivity : ComponentActivity() {
                 window.isNavigationBarContrastEnforced = false
                 onDispose {}
             }
-            AntigravityIslandTheme(darkTheme = darkTheme) {
+            AntigravityIslandTheme {
                 MainScreen(
                     app = app,
                     hasNotifPermission = hasNotifPermission.value,

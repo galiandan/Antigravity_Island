@@ -31,9 +31,9 @@
     - **同步扫光**：单束物理对齐的斜向光波同步拂过玻璃、Logo、左状态字与右标题
     - **星云极光**：单一旋转光源将 1dp 描边高光与光球锁定至同一角度
   - 展开/收起支持原生 Folme 弹性过渡。
-- **HyperOS / Miuix 风格伴生 App（v0.4.0+）**
-  - 原生 Compose 实现的类 HyperOS / Miuix 扁平大圆角设计（浅灰画布 / OLED 纯黑深色模式），透明系统栏无缝衔接。
-  - 「设置」页顶栏与「外观」卡片内置即时预览入口，调整动效与流光无需切回「状态」页。
+- **官方 Miuix 0.9.1 伴生 App（v0.6.0）**
+  - 完全移除 Material 3，接入官方 `top.yukonga.miuix.kmp`（`miuix-ui` / `miuix-preference` / `miuix-icons` / `miuix-blur` `0.9.1`），还原澎湃 OS 原生圆角卡片、可折叠大标题、AGSL `textureBlur` 毛玻璃顶底栏、`overScrollVertical` 阻尼回弹、`OverlaySpinnerPreference` / `OverlayDropdownPreference` / `OverlayDialog` / `TabRowWithContour` 及 `HorizontalPager` 滑切导航。
+  - 「设置」页顶栏与「外观与动效」卡片内置即时预览入口，调整动效与流光无需切回「状态」页。
 - **低功耗与高性能设计（v0.3.0 / v0.5.0）**
   - 自研省电帧调度循环（慢呼吸/极光 ~30fps、扫光活跃期 ~60fps、静息期最长 `400ms` 零重绘），**息屏或开启省电模式自动暂停（0 唤醒、0 绘图）**。
   - `BaseDexClassLoader` 插件监听在捕获主管道、超级岛与焦点通知插件后自动 `unhook()`，消除后续加载主题/WebView 时的拦截开销。

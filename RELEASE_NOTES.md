@@ -1,15 +1,15 @@
-## Antigravity 岛 v0.5.0
+## Antigravity 岛 v0.6.0
 
-> [!IMPORTANT]
-> **签名变更提示**：本版本起切换为正式 Release 签名（后续版本均可平滑覆盖升级）。若你此前安装的是 **v0.4.0 及更早版本**（debug 签名），请先卸载旧版本再安装本包，并在 Vector / LSPosed 中重新启用模块及作用域。
+> [!NOTE]
+> 本版本与 `v0.5.0` 使用同一正式 Release 签名密钥，**可直接覆盖升级**。
 
-### 新增与优化
-- **正式签名与发布防呆**：接入独立 Release Keystore（不入库）；新增 `MIT` 开源 `LICENSE`；`release-assets` 与发布工作流增加 `SHA256SUMS.txt`、`RELEASE_META.env` 及 `aapt2` 版本号一致性校验；附带本地一键发版脚本 `scripts/release.sh`。
-- **右侧标题按视觉宽度截断**：中文按 2 宽、英文/数字按 1 宽计算（上限 16 单位），英文任务标题不再过早被截成 `Design Ant…`，充分利用胶囊右侧空间。
-- **多任务待回复角标**：多个任务同时等待处理时左侧显示 `需回复×2` / `待审批×2`（支持在「设置 → 行为」开关）；发端注入前会对齐系统 `activeNotifications`，避免侧滑清除通知后计数残留。
-- **设置页即时预览**：在「设置 → 顶栏」与「外观」卡片底部新增快捷预览入口（待回复 / 已完成 / 清除），调完动效与外光不用再切回「状态」页。
-- **深浅色系统栏适配**：透明状态栏与手势条显式同步 HyperOS 浅灰底 / OLED 纯黑深色对比度。
-- **自动卸载插件监听与代码瘦身**：`BaseDexClassLoader` 监听在捕获主管道与超级岛/焦点通知插件后自动 `unhook()`，零后续拦截开销；清理历史 L2 死代码与 5 个未用图标资源，Release 编译实现 0 警告。
-
-### 校验
-- 本次 Release 附件附带 `SHA256SUMS.txt`，可核对安装包完整性。
+### 伴生 App 全面接入官方 Miuix 0.9.1
+- **彻底移除 Material 3 与手搓仿制组件**：改用官方 [`compose-miuix-ui/miuix`](https://github.com/compose-miuix-ui/miuix) `0.9.1`（`miuix-ui`、`miuix-preference`、`miuix-icons`、`miuix-blur`），原汁原味还原小米澎湃 OS 视觉与交互体验。
+- **原生毛玻璃与物理动效**：顶栏与底栏接入 AGSL 实时 `textureBlur` 毛玻璃；可折叠大标题 `TopAppBar` 配合 `MiuixScrollBehavior`；列表支持 `overScrollVertical()` 阻尼回弹与 `scrollEndHaptic()` 触底震感；底部支持 `HorizontalPager` 左右滑切页面。
+- **澎湃原生组件细节**：
+  - 状态页采用高亮蓝/警示状态 Hero 卡片与无分割线平滑圆角 `Card`。
+  - 设置页使用原生 `SwitchPreference`、`OverlaySpinnerPreference`（岛内动效）、`OverlayDropdownPreference`（外侧流光 / 自动收起时间）、`ArrowPreference` 与 `OverlayDialog` + `TextField`（自定义渠道匹配）。
+  - 顶栏菜单与确认弹窗使用 `OverlayIconDropdownMenu` 与 `OverlayDialog`。
+  - 日志页顶部集成 `TabRowWithContour` 胶囊分段切换。
+- **轻量化打包**：移除 `androidx.compose.material3` / `material-icons-extended` 及冗余 `libandroidx.graphics.path.so`。
+- **校验**：本次 Release 附件附带 `SHA256SUMS.txt`，可核对安装包完整性。
