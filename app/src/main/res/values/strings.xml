@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">Antigravity 岛</string>
+    <string name="module_description">将 Google Antigravity Mobile 通知原位增强为小米 HyperOS 4 满血超级岛（Vector / libxposed API 102）</string>
+</resources>

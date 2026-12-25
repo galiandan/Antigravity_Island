@@ -1,0 +1,13 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <!-- Stylized orbital A mark for Antigravity -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M12,2.5C12.5,2.5 12.95,2.78 13.16,3.23L20.1,18.2C20.43,18.92 19.89,19.75 19.1,19.75C18.67,19.75 18.27,19.49 18.1,19.09L15.72,13.6L8.28,13.6L5.9,19.09C5.73,19.49 5.33,19.75 4.9,19.75C4.11,19.75 3.57,18.92 3.9,18.2L10.84,3.23C11.05,2.78 11.5,2.5 12,2.5ZM12,6.55L9.28,11.6L14.72,11.6L12,6.55Z" />
+    <path
+        android:fillColor="#FF60A5FA"
+        android:pathData="M12,15.6A2,2 0 1,0 12,19.6A2,2 0 1,0 12,15.6Z" />
+</vector>
