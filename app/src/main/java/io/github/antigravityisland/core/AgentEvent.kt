@@ -75,17 +75,17 @@ data class AgentEvent(
         if (explicit.isNotEmpty() && explicit.length <= 24) return explicit
         return when (stage) {
             AgentStage.NEEDS_YOU -> when (needsYouKind) {
-                NeedsYouKind.APPROVAL -> "Antigravity · 有操作待审批"
-                NeedsYouKind.QUESTION -> "Antigravity · 有消息待回复"
-                NeedsYouKind.GENERAL -> "Antigravity · 需要你处理"
+                NeedsYouKind.APPROVAL -> "Antigravity 有操作待审批"
+                NeedsYouKind.QUESTION -> "Antigravity 有消息待回复"
+                NeedsYouKind.GENERAL -> "Antigravity 需要你处理"
             }
             AgentStage.RUNNING -> if (hasValidProgress()) {
-                "Antigravity · 任务执行中 $stepCurrent/$stepTotal"
+                "Antigravity 任务执行中 $stepCurrent/$stepTotal"
             } else {
-                "Antigravity · 任务执行中"
+                "Antigravity 任务执行中"
             }
-            AgentStage.FINISHED -> "Antigravity · 后台任务已完成"
-            AgentStage.DISMISSED -> "Antigravity · 任务已结束"
+            AgentStage.FINISHED -> "Antigravity 后台任务已完成"
+            AgentStage.DISMISSED -> "Antigravity 任务已结束"
         }
     }
 
@@ -93,7 +93,7 @@ data class AgentEvent(
     fun fullHeadline(): String {
         val left = islandLeftTitle()
         val title = projectOrTitle.trim()
-        return if (title.isEmpty()) left else "$left · $title"
+        return if (title.isEmpty()) left else "$left $title"
     }
 
     fun hasValidProgress(): Boolean {

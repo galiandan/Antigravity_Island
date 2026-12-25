@@ -183,9 +183,9 @@ object FocusParamBuilder {
             rawTitle.equals("Antigravity", ignoreCase = true) ||
             rawTitle.equals(rawSummary, ignoreCase = true)
         ) {
-            "Antigravity · $stageLabel"
+            "Antigravity $stageLabel"
         } else {
-            trimByCodePoints("$stageLabel · $rawTitle", 28)
+            trimByCodePoints("$stageLabel $rawTitle", 28)
         }
         val (titleColorLight, titleColorDark) = chatTitleColorsFor(event)
         val content = trimByCodePoints(event.summary.ifBlank { event.safeRedactedText() }, summaryLimit)

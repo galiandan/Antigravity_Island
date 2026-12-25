@@ -78,7 +78,7 @@ object SelfTestController {
             .addExtras(Bundle().apply {
                 putBoolean(Constants.EXTRA_SELF_TEST_FLAG, true)
                 putString(Constants.EXTRA_SELF_TEST_KIND, "question")
-                putString(Constants.EXTRA_SELF_TEST_REDACTED, "Antigravity · Your agent is waiting")
+                putString(Constants.EXTRA_SELF_TEST_REDACTED, "Antigravity Your agent is waiting")
             })
             .build()
 
@@ -91,7 +91,7 @@ object SelfTestController {
                 needsYouKind = NeedsYouKind.QUESTION,
                 projectOrTitle = title,
                 summary = summary,
-                redactedSummary = "Antigravity · 有消息待回复",
+                redactedSummary = "Antigravity 有消息待回复",
                 isPrivateOnLockScreen = true,
                 channelId = Constants.SELF_TEST_CHANNEL_ID,
                 source = "self_test",
@@ -127,7 +127,7 @@ object SelfTestController {
             .addExtras(Bundle().apply {
                 putBoolean(Constants.EXTRA_SELF_TEST_FLAG, true)
                 putString(Constants.EXTRA_SELF_TEST_KIND, "finished")
-                putString(Constants.EXTRA_SELF_TEST_REDACTED, "Antigravity · Your agent finished")
+                putString(Constants.EXTRA_SELF_TEST_REDACTED, "Antigravity Your agent finished")
             })
             .build()
 
@@ -139,7 +139,7 @@ object SelfTestController {
                 stage = AgentStage.FINISHED,
                 projectOrTitle = title,
                 summary = summary,
-                redactedSummary = "Antigravity · 后台任务已完成",
+                redactedSummary = "Antigravity 后台任务已完成",
                 isPrivateOnLockScreen = true,
                 channelId = Constants.SELF_TEST_CHANNEL_ID,
                 source = "self_test",

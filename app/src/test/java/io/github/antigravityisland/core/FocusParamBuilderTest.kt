@@ -75,7 +75,7 @@ class FocusParamBuilderTest {
         assertEquals(1, chat.getInt("type"))
         assertEquals(FocusParamBuilder.PIC_ANTIGRAVITY, chat.getString("picProfile"))
         assertEquals(FocusParamBuilder.PIC_ANTIGRAVITY, chat.getString("picProfileDark"))
-        assertEquals("需回复 · secret-payments-repo", chat.getString("title"))
+        assertEquals("需回复 secret-payments-repo", chat.getString("title"))
         assertEquals(FocusParamBuilder.COLOR_TITLE_QUESTION_LIGHT, chat.getString("colorTitle"))
         assertEquals(FocusParamBuilder.COLOR_TITLE_QUESTION_DARK, chat.getString("colorTitleDark"))
         assertEquals("Your agent paused and is waiting for your response.", chat.getString("content"))
@@ -107,7 +107,7 @@ class FocusParamBuilderTest {
             approvalIsland.getJSONObject("bigIslandArea").getJSONObject("imageTextInfoLeft").getJSONObject("textInfo").getString("title")
         )
         val approvalChat = approvalRoot.getJSONObject("chatInfo")
-        assertEquals("待审批 · deploy-prod", approvalChat.getString("title"))
+        assertEquals("待审批 deploy-prod", approvalChat.getString("title"))
         assertEquals(FocusParamBuilder.COLOR_TITLE_APPROVAL_LIGHT, approvalChat.getString("colorTitle"))
         assertEquals(FocusParamBuilder.COLOR_TITLE_APPROVAL_DARK, approvalChat.getString("colorTitleDark"))
 
@@ -127,7 +127,7 @@ class FocusParamBuilderTest {
             finishedIsland.getJSONObject("bigIslandArea").getJSONObject("imageTextInfoLeft").getJSONObject("textInfo").getString("title")
         )
         val finishedChat = finishedRoot.getJSONObject("chatInfo")
-        assertEquals("已完成 · docs", finishedChat.getString("title"))
+        assertEquals("已完成 docs", finishedChat.getString("title"))
         assertEquals(FocusParamBuilder.COLOR_TITLE_DONE_LIGHT, finishedChat.getString("colorTitle"))
         assertEquals(FocusParamBuilder.COLOR_TITLE_DONE_DARK, finishedChat.getString("colorTitleDark"))
     }
@@ -146,7 +146,7 @@ class FocusParamBuilderTest {
             .getJSONObject("textInfo")
             .getString("title")
         assertEquals("Your agent…", rightTitle)
-        assertEquals("Antigravity · 已完成", root.getJSONObject("chatInfo").getString("title"))
+        assertEquals("Antigravity 已完成", root.getJSONObject("chatInfo").getString("title"))
 
         val sameEvent = AgentEvent(
             key = "k3",
@@ -157,7 +157,7 @@ class FocusParamBuilderTest {
         val sameChat = JSONObject(FocusParamBuilder.build(sameEvent))
             .getJSONObject("param_v2")
             .getJSONObject("chatInfo")
-        assertEquals("Antigravity · 已完成", sameChat.getString("title"))
+        assertEquals("Antigravity 已完成", sameChat.getString("title"))
         assertEquals("build succeeded", sameChat.getString("content"))
     }
 

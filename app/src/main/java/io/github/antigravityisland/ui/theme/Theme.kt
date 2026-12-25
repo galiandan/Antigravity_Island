@@ -7,34 +7,37 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 
+// Restrained HyperOS-style neutral surfaces with a single sparse blue accent.
 private val DarkColors = darkColorScheme(
-    primary = Color(0xFF60A5FA),
-    onPrimary = Color(0xFF062042),
-    primaryContainer = Color(0xFF173A6E),
-    onPrimaryContainer = Color(0xFFDCEBFF),
-    secondary = Color(0xFFFFB74D),
-    tertiary = Color(0xFF4ADE80),
-    background = Color(0xFF0A0F18),
-    surface = Color(0xFF111827),
-    surfaceVariant = Color(0xFF1E293B),
-    onBackground = Color(0xFFE5EDF9),
-    onSurface = Color(0xFFE5EDF9),
-    onSurfaceVariant = Color(0xFF94A3B8),
+    primary = Color(0xFF4C8DFF),
+    onPrimary = Color.White,
+    primaryContainer = Color(0xFF1E293B),
+    onPrimaryContainer = Color(0xFFE5EEFF),
+    secondary = Color(0xFFE6A23C),
+    tertiary = Color(0xFF34C759),
+    background = Color(0xFF0B0B0D),
+    surface = Color(0xFF161619),
+    surfaceVariant = Color(0xFF232327),
+    outlineVariant = Color(0xFF2A2A2F),
+    onBackground = Color(0xFFF2F2F5),
+    onSurface = Color(0xFFF2F2F5),
+    onSurfaceVariant = Color(0xFF8E8E95),
 )
 
 private val LightColors = lightColorScheme(
-    primary = Color(0xFF1A73E8),
+    primary = Color(0xFF1D6BFF),
     onPrimary = Color.White,
-    primaryContainer = Color(0xFFDCEBFF),
-    onPrimaryContainer = Color(0xFF09326C),
+    primaryContainer = Color(0xFFEBF2FF),
+    onPrimaryContainer = Color(0xFF123B8A),
     secondary = Color(0xFFD97706),
-    tertiary = Color(0xFF059669),
-    background = Color(0xFFF3F6FB),
+    tertiary = Color(0xFF16A34A),
+    background = Color(0xFFF4F5F7),
     surface = Color.White,
-    surfaceVariant = Color(0xFFE7EEF8),
-    onBackground = Color(0xFF0F172A),
-    onSurface = Color(0xFF0F172A),
-    onSurfaceVariant = Color(0xFF475569),
+    surfaceVariant = Color(0xFFECEEF2),
+    outlineVariant = Color(0xFFE4E6EB),
+    onBackground = Color(0xFF111214),
+    onSurface = Color(0xFF111214),
+    onSurfaceVariant = Color(0xFF6B7078),
 )
 
 @Composable

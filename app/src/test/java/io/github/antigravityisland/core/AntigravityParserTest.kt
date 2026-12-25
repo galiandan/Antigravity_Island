@@ -104,7 +104,7 @@ class AntigravityParserTest {
             publicText = "Approval required",
         )
         val event = AntigravityParser.parse(raw, ModuleConfigSnapshot())
-        assertEquals("Antigravity · Approval required", event?.redactedSummary)
+        assertEquals("Antigravity Approval required", event?.redactedSummary)
     }
 
     @Test

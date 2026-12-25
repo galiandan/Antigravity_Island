@@ -6,10 +6,13 @@ import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
 import android.widget.Toast
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
@@ -26,41 +29,38 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.BugReport
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.ContentCopy
-import androidx.compose.material.icons.filled.DeleteOutline
-import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.NotificationsActive
-import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.RestartAlt
-import androidx.compose.material.icons.filled.Tune
-import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material.icons.outlined.Article
+import androidx.compose.material.icons.outlined.ContentCopy
+import androidx.compose.material.icons.outlined.DeleteOutline
+import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.Refresh
+import androidx.compose.material.icons.outlined.RestartAlt
+import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -129,14 +129,20 @@ fun MainScreen(
     }
 
     Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             TopAppBar(
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = MaterialTheme.colorScheme.background,
+                    scrolledContainerColor = MaterialTheme.colorScheme.background,
+                ),
                 title = {
-                    Column {
-                        Text("Antigravity 岛", fontWeight = FontWeight.Bold, fontSize = 19.sp)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("Antigravity 岛", fontWeight = FontWeight.SemiBold, fontSize = 18.sp)
+                        Spacer(Modifier.width(8.dp))
                         Text(
-                            "HyperOS 4 通知上岛 · v${BuildConfig.VERSION_NAME}",
-                            style = MaterialTheme.typography.bodySmall,
+                            "v${BuildConfig.VERSION_NAME}",
+                            style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
@@ -147,14 +153,14 @@ fun MainScreen(
                             onClick = { menuExpanded = true },
                             enabled = !rootBusy,
                         ) {
-                            Icon(Icons.Default.RestartAlt, contentDescription = "重启与 Root 菜单")
+                            Icon(Icons.Outlined.RestartAlt, contentDescription = "重启菜单")
                         }
                         DropdownMenu(
                             expanded = menuExpanded,
                             onDismissRequest = { menuExpanded = false },
                         ) {
                             DropdownMenuItem(
-                                text = { Text("授权 / 检测 Root 权限 ($rootStatusText)") },
+                                text = { Text("检测 Root（$rootStatusText）") },
                                 onClick = {
                                     menuExpanded = false
                                     scope.launch {
@@ -165,9 +171,9 @@ fun MainScreen(
                                             }
                                             rootGranted = result.success
                                             val msg = if (result.success) {
-                                                "Root 已授权 (${result.suBinary ?: "su"})"
+                                                "Root 已授权（${result.suBinary ?: "su"}）"
                                             } else {
-                                                "Root 未授权或不可用${result.stderr.takeIf(String::isNotBlank)?.let { ": $it" } ?: ""}"
+                                                "Root 不可用${result.stderr.takeIf(String::isNotBlank)?.let { ": $it" } ?: ""}"
                                             }
                                             DiagnosticStore.appendLocalLog("ROOT-01", msg)
                                             Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
@@ -177,9 +183,9 @@ fun MainScreen(
                                     }
                                 },
                             )
-                            HorizontalDivider()
+                            HorizontalDivider(thickness = 0.5.dp, color = MaterialTheme.colorScheme.outlineVariant)
                             DropdownMenuItem(
-                                text = { Text("重启系统界面 (SystemUI)") },
+                                text = { Text("重启系统界面") },
                                 onClick = {
                                     menuExpanded = false
                                     confirmRestartDialog = "systemui"
@@ -210,9 +216,9 @@ fun MainScreen(
                                                 RootShell.forceStopAntigravity()
                                             }
                                             val msg = if (result.success) {
-                                                "已强制停止 Antigravity"
+                                                "已停止 Antigravity"
                                             } else {
-                                                "重启 Antigravity 失败 (exit=${result.exitCode}): ${result.stderr}"
+                                                "重启失败 (exit=${result.exitCode}): ${result.stderr}"
                                             }
                                             DiagnosticStore.appendLocalLog("ROOT-02", msg)
                                             Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
@@ -223,7 +229,7 @@ fun MainScreen(
                                 },
                             )
                             DropdownMenuItem(
-                                text = { Text("重启系统界面 + Antigravity") },
+                                text = { Text("同时重启两者") },
                                 onClick = {
                                     menuExpanded = false
                                     confirmRestartDialog = "both"
@@ -235,33 +241,49 @@ fun MainScreen(
                         HyperOsCompat.invalidate()
                         app.refreshServiceState()
                         StatusBridge.requestLiveStatus(context)
-                        Toast.makeText(context, "已刷新运行状态", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(context, "已刷新", Toast.LENGTH_SHORT).show()
                     }) {
-                        Icon(Icons.Default.Refresh, contentDescription = "刷新状态")
+                        Icon(Icons.Outlined.Refresh, contentDescription = "刷新")
                     }
                 }
             )
         },
         bottomBar = {
-            NavigationBar {
-                NavigationBarItem(
-                    selected = selectedTab == 0,
-                    onClick = { selectedTab = 0 },
-                    icon = { Icon(Icons.Default.Home, contentDescription = null) },
-                    label = { Text("总览") },
-                )
-                NavigationBarItem(
-                    selected = selectedTab == 1,
-                    onClick = { selectedTab = 1 },
-                    icon = { Icon(Icons.Default.Tune, contentDescription = null) },
-                    label = { Text("规则") },
-                )
-                NavigationBarItem(
-                    selected = selectedTab == 2,
-                    onClick = { selectedTab = 2 },
-                    icon = { Icon(Icons.Default.BugReport, contentDescription = null) },
-                    label = { Text("抓包") },
-                )
+            Column {
+                HorizontalDivider(thickness = 0.5.dp, color = MaterialTheme.colorScheme.outlineVariant)
+                NavigationBar(
+                    containerColor = MaterialTheme.colorScheme.background,
+                    tonalElevation = 0.dp,
+                ) {
+                    val itemColors = NavigationBarItemDefaults.colors(
+                        selectedIconColor = MaterialTheme.colorScheme.primary,
+                        selectedTextColor = MaterialTheme.colorScheme.primary,
+                        indicatorColor = MaterialTheme.colorScheme.primaryContainer,
+                        unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                        unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    NavigationBarItem(
+                        selected = selectedTab == 0,
+                        onClick = { selectedTab = 0 },
+                        icon = { Icon(Icons.Outlined.Home, contentDescription = null) },
+                        label = { Text("状态") },
+                        colors = itemColors,
+                    )
+                    NavigationBarItem(
+                        selected = selectedTab == 1,
+                        onClick = { selectedTab = 1 },
+                        icon = { Icon(Icons.Outlined.Tune, contentDescription = null) },
+                        label = { Text("设置") },
+                        colors = itemColors,
+                    )
+                    NavigationBarItem(
+                        selected = selectedTab == 2,
+                        onClick = { selectedTab = 2 },
+                        icon = { Icon(Icons.Outlined.Article, contentDescription = null) },
+                        label = { Text("日志") },
+                        colors = itemColors,
+                    )
+                }
             }
         }
     ) { padding ->
@@ -295,12 +317,12 @@ fun MainScreen(
         val includeAg = confirmRestartDialog == "both"
         AlertDialog(
             onDismissRequest = { confirmRestartDialog = null },
-            title = { Text("确认重启系统界面？") },
+            title = { Text("重启系统界面？") },
             text = {
                 Text(
-                    "将通过 Root 重启 com.android.systemui（状态栏和锁屏会短暂闪烁 1~2 秒）以重新加载模块钩子。" +
-                        (if (includeAg) "同时会强制停止 Antigravity。" else "") +
-                        "若尚未授予 Root，将弹出 Magisk / KernelSU 授权框。"
+                    "状态栏会短暂闪烁 1 到 2 秒以重新加载模块" +
+                        (if (includeAg) "，并同时停止 Antigravity" else "") +
+                        "。"
                 )
             },
             confirmButton = {
@@ -341,9 +363,9 @@ fun MainScreen(
                                 }
                                 DiagnosticStore.appendLocalLog("ROOT-03", logMsg)
                                 val toastMsg = if (sysResult.success) {
-                                    "已触发重启系统界面，正在等待重新挂载…"
+                                    "正在重启系统界面…"
                                 } else {
-                                    "重启失败 (exit=${sysResult.exitCode}): ${sysResult.stderr}"
+                                    "重启失败 (exit=${sysResult.exitCode})"
                                 }
                                 Toast.makeText(context, toastMsg, Toast.LENGTH_SHORT).show()
                                 delay(2_500)
@@ -356,7 +378,7 @@ fun MainScreen(
                         }
                     },
                 ) {
-                    Text("确认重启")
+                    Text("确定")
                 }
             },
             dismissButton = {
@@ -386,99 +408,77 @@ private fun HomeTab(
 
     val sysUiInScope = Constants.SYSTEMUI_PKG in serviceState.scopes
     val agInScope = Constants.ANTIGRAVITY_PKG in serviceState.scopes
+    val allReady = serviceState.connected && hookStatus.systemUiLoaded
 
     LazyColumn(
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        // Hero framework & HyperOS 4 card
         item {
-            Card(
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.primaryContainer
-                ),
-                shape = RoundedCornerShape(20.dp),
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        StatusDot(ok = serviceState.connected && hookStatus.systemUiLoaded)
-                        Spacer(Modifier.width(8.dp))
-                        Text(
-                            text = when {
-                                serviceState.connected && hookStatus.systemUiLoaded -> "Vector 已连接 · SystemUI 已挂载"
-                                serviceState.connected -> "Vector 已连接 · 等待 SystemUI 挂载"
-                                else -> "未连接 Xposed 服务（请在 Vector 启用模块）"
-                            },
-                            fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer,
-                        )
-                    }
-                    HorizontalDivider(color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.14f))
-                    InfoRow("框架", if (serviceState.connected) "${serviceState.frameworkName} ${serviceState.frameworkVersion} (API ${serviceState.apiVersion})" else "未连接")
-                    InfoRow("系统环境", "$osName · Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})")
-                    InfoRow("超级岛协议", "支持=${if (islandSupported) "是" else "否"} · proto=$protocol")
-                    InfoRow("Antigravity", agVersion ?: "未检测到安装")
-                }
-            }
-        }
-
-        // SystemUI live engine status card
-        item {
-            Card(shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth()) {
-                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text("引擎实时状态", fontWeight = FontWeight.SemiBold)
-                    StatusCheckRow("SystemUI 进程加载", hookStatus.systemUiLoaded)
-                    StatusCheckRow(
-                        label = if (hookStatus.bypassDetail.isNotBlank()) {
-                            "HyperOS 4 焦点白名单放行 (${hookStatus.bypassDetail})"
-                        } else {
-                            "HyperOS 4 焦点白名单放行"
+            GroupCard {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(9.dp)
+                            .clip(CircleShape)
+                            .background(if (allReady) Color(0xFF22C55E) else Color(0xFFF59E0B))
+                    )
+                    Spacer(Modifier.width(10.dp))
+                    Text(
+                        text = when {
+                            allReady -> "运行中"
+                            serviceState.connected -> "等待 SystemUI 挂载"
+                            else -> "未连接 Xposed 服务"
                         },
-                        ok = hookStatus.bypassHooked,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold,
                     )
-                    StatusCheckRow("Antigravity 发端原位注岛", hookStatus.antigravityAppHooked)
-                    StatusCheckRow(
-                        label = "SystemUI 管线兜底 (${if (hookStatus.pipelineHit) hookStatus.pipelineClass.substringAfterLast('.') else "监听模式"})",
-                        ok = hookStatus.pipelineHit || hookStatus.systemUiLoaded,
-                    )
-                    if (hookStatus.lastUpdatedMs > 0L) {
-                        val ts = SimpleDateFormat("MM-dd HH:mm:ss", Locale.US).format(Date(hookStatus.lastUpdatedMs))
-                        Text(
-                            "最近回报 $ts · ${hookStatus.lastDetail}",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
                 }
+                InsetDivider()
+                InfoRow(
+                    label = "框架",
+                    value = if (serviceState.connected) {
+                        "${serviceState.frameworkName} ${serviceState.frameworkVersion}"
+                    } else {
+                        "未连接"
+                    },
+                )
+                InsetDivider()
+                InfoRow(label = "系统", value = "$osName / Android ${Build.VERSION.RELEASE}")
+                InsetDivider()
+                InfoRow(label = "超级岛", value = if (islandSupported) "支持 (proto $protocol)" else "不支持")
+                InsetDivider()
+                InfoRow(label = "Antigravity", value = agVersion ?: "未安装")
             }
         }
 
-        // Scope quick-check card
         if (serviceState.connected && (!sysUiInScope || !agInScope)) {
             item {
-                Card(
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-                    shape = RoundedCornerShape(16.dp),
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("作用域检查", fontWeight = FontWeight.SemiBold)
+                SettingsGroup("作用域") {
+                    Column(
+                        modifier = Modifier.padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
                         Text(
-                            "缺少作用域: " + listOfNotNull(
+                            "缺少：" + listOfNotNull(
                                 Constants.SYSTEMUI_PKG.takeIf { !sysUiInScope },
                                 Constants.ANTIGRAVITY_PKG.takeIf { !agInScope },
                             ).joinToString("、"),
-                            style = MaterialTheme.typography.bodySmall,
+                            style = MaterialTheme.typography.bodyMedium,
                         )
                         Text(
-                            "提示：Vector 手动作用域列表默认隐藏系统应用（系统界面），需打开「显示系统应用」才能看到，或直接点下方按钮申请。",
+                            "管理器默认隐藏系统应用，可打开「显示系统应用」后勾选，或直接申请。",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                         Button(onClick = { app.requestMissingScopes() }) {
-                            Text("一键申请缺失作用域")
+                            Text("申请缺失作用域")
                         }
                         if (serviceState.lastScopeMessage.isNotBlank()) {
                             Text(serviceState.lastScopeMessage, style = MaterialTheme.typography.bodySmall)
@@ -488,24 +488,24 @@ private fun HomeTab(
             }
         }
 
-        // Notification permission banner
         if (!hasNotifPermission) {
             item {
-                Card(
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondary.copy(alpha = 0.16f)),
-                    shape = RoundedCornerShape(16.dp),
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
+                SettingsGroup("权限") {
                     Row(
-                        modifier = Modifier.padding(16.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 14.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Icon(Icons.Default.NotificationsActive, contentDescription = null, tint = MaterialTheme.colorScheme.secondary)
-                        Spacer(Modifier.width(12.dp))
                         Column(modifier = Modifier.weight(1f)) {
-                            Text("需要通知权限才能运行自测", fontWeight = FontWeight.Medium)
-                            Text("用于向系统投递自测超级岛通知", style = MaterialTheme.typography.bodySmall)
+                            Text("通知权限", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
+                            Text(
+                                "仅用于发送本地预览通知",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
                         }
+                        Spacer(Modifier.width(12.dp))
                         Button(onClick = onRequestNotifPermission) {
                             Text("授权")
                         }
@@ -514,77 +514,99 @@ private fun HomeTab(
             }
         }
 
-        // Self-test panel
         item {
-            val timeoutLabel = if (config.islandTimeoutSec <= 0) "常驻" else "${config.islandTimeoutSec}s"
-            val summaryParts = "自动消失：$timeoutLabel · 左字居中=${if (config.centerLeftText) "开" else "关"} · " +
-                "岛内=${ModuleConfig.innerAnimLabel(config.innerAnimStyle)} · 外光=${ModuleConfig.outerGlowLabel(config.outerGlowLevel)}"
-            Card(shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth()) {
-                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text("超级岛全链路自测", fontWeight = FontWeight.SemiBold)
+            SettingsGroup("挂载状态") {
+                CheckRow("SystemUI 进程", hookStatus.systemUiLoaded)
+                InsetDivider()
+                CheckRow("白名单放行", hookStatus.bypassHooked)
+                InsetDivider()
+                CheckRow("发端原位注岛", hookStatus.antigravityAppHooked)
+                InsetDivider()
+                CheckRow(
+                    if (hookStatus.pipelineHit) {
+                        "管线兜底 (${hookStatus.pipelineClass.substringAfterLast('.')})"
+                    } else {
+                        "管线兜底"
+                    },
+                    hookStatus.pipelineHit || hookStatus.systemUiLoaded,
+                )
+            }
+        }
+
+        item {
+            val timeoutLabel = if (config.islandTimeoutSec <= 0) "常驻" else "${config.islandTimeoutSec} 秒收起"
+            val summary = "$timeoutLabel / ${ModuleConfig.innerAnimLabel(config.innerAnimStyle)} / 外光${ModuleConfig.outerGlowLabel(config.outerGlowLevel)}"
+            SettingsGroup("效果预览") {
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
                     Text(
-                        "无需等待真实 Agent 任务，直接走 SystemUI 富化 → 白名单放行 → HyperOS 4 超级岛完整链路。",
+                        summary,
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    Text(
-                        summaryParts,
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.primary,
                     )
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                         Button(
                             onClick = { SelfTestController.sendNeedsYou(context) },
-                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1D4ED8)),
+                            colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
                             modifier = Modifier.weight(1f),
                         ) {
                             Text("待回复", maxLines = 1)
                         }
                         Button(
                             onClick = { SelfTestController.sendFinished(context) },
-                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF059669)),
+                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF16A34A)),
                             modifier = Modifier.weight(1f),
                         ) {
                             Text("已完成", maxLines = 1)
                         }
-                    }
-                    OutlinedButton(
-                        onClick = { SelfTestController.clearAll(context) },
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        Text("清除自测", maxLines = 1)
+                        OutlinedButton(
+                            onClick = { SelfTestController.clearAll(context) },
+                            border = BorderStroke(0.5.dp, MaterialTheme.colorScheme.outlineVariant),
+                        ) {
+                            Text("清除", maxLines = 1)
+                        }
                     }
                 }
             }
         }
 
-        // API 102 Hot Reload card
         if (serviceState.runningTargets.isNotEmpty()) {
             item {
-                Card(shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth()) {
-                    Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("API 102 运行中目标（热重载）", fontWeight = FontWeight.SemiBold)
-                        serviceState.runningTargets.forEach { target ->
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                verticalAlignment = Alignment.CenterVertically,
+                SettingsGroup("运行中目标") {
+                    serviceState.runningTargets.forEachIndexed { idx, target ->
+                        if (idx > 0) InsetDivider()
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp, vertical = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(target.processName, style = MaterialTheme.typography.bodyMedium)
+                                Text(
+                                    "PID ${target.pid}",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                            OutlinedButton(
+                                onClick = { app.hotReloadTarget(target) },
+                                border = BorderStroke(0.5.dp, MaterialTheme.colorScheme.outlineVariant),
                             ) {
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(target.processName, style = MaterialTheme.typography.bodyMedium)
-                                    Text(
-                                        "PID ${target.pid} · ${target.stateLabel}",
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    )
-                                }
-                                OutlinedButton(onClick = { app.hotReloadTarget(target) }) {
-                                    Text("热重载")
-                                }
+                                Text("热重载")
                             }
                         }
-                        if (serviceState.lastReloadMessage.isNotBlank()) {
-                            Text(serviceState.lastReloadMessage, style = MaterialTheme.typography.bodySmall)
-                        }
+                    }
+                    if (serviceState.lastReloadMessage.isNotBlank()) {
+                        InsetDivider()
+                        Text(
+                            serviceState.lastReloadMessage,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+                        )
                     }
                 }
             }
@@ -602,137 +624,159 @@ private fun SettingsTab(
 ) {
     LazyColumn(
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         if (!serviceConnected) {
             item {
                 Text(
-                    "当前未连接 Vector 服务，修改仅本地暂存；连接后将自动同步至 RemotePreferences。",
+                    "未连接 Vector 服务，改动暂存本地，连接后自动同步。",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.secondary,
+                    modifier = Modifier.padding(horizontal = 4.dp),
                 )
             }
         }
 
         item {
-            Card(shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth()) {
-                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text("总控与通知分流", fontWeight = FontWeight.SemiBold)
-                    ToggleRow("启用模块总开关", "关闭后停止上岛及白名单放行", config.enabled) { v ->
-                        onUpdate { it.copy(enabled = v) }
-                    }
-                    HorizontalDivider()
-                    ToggleRow("Needs you（待审批 / 待回复）", "蓝/琥珀强调色，透传原通知内容", config.islandForNeedsYou) { v ->
-                        onUpdate { it.copy(islandForNeedsYou = v) }
-                    }
-                    ToggleRow("Finished runs（已完成）", "绿色完成态，与待回复共用下方自动消失时长", config.islandForFinished) { v ->
-                        onUpdate { it.copy(islandForFinished = v) }
-                    }
-                    ToggleRow("未识别渠道默认上岛", "抓包摸清真实 channelId 前建议保持开启", config.islandForUnknown) { v ->
-                        onUpdate { it.copy(islandForUnknown = v) }
-                    }
+            SettingsGroup("通知") {
+                ToggleRow("启用模块", "关闭后停止上岛与白名单放行", config.enabled) { v ->
+                    onUpdate { it.copy(enabled = v) }
+                }
+                InsetDivider()
+                ToggleRow("待回复与待审批", "蓝色或琥珀色状态", config.islandForNeedsYou) { v ->
+                    onUpdate { it.copy(islandForNeedsYou = v) }
+                }
+                InsetDivider()
+                ToggleRow("任务已完成", "绿色完成状态", config.islandForFinished) { v ->
+                    onUpdate { it.copy(islandForFinished = v) }
+                }
+                InsetDivider()
+                ToggleRow("其他未识别渠道", "默认按待处理上岛", config.islandForUnknown) { v ->
+                    onUpdate { it.copy(islandForUnknown = v) }
                 }
             }
         }
 
         item {
-            Card(shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth()) {
-                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text("超级岛行为与隐私", fontWeight = FontWeight.SemiBold)
-                    ToggleRow(
-                        "超级岛左侧文字居中",
-                        "在 Logo 与摄像头挖孔之间居中对齐左侧状态标签（仅作用于 Antigravity）",
-                        config.centerLeftText,
-                    ) { v ->
-                        onUpdate { it.copy(centerLeftText = v) }
+            SettingsGroup("外观") {
+                ToggleRow("左侧文字居中", "在图标与挖孔之间居中", config.centerLeftText) { v ->
+                    onUpdate { it.copy(centerLeftText = v) }
+                }
+                InsetDivider()
+                Column(
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Text("岛内动效", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        ModuleConfig.INNER_ANIM_STYLES.forEach { style ->
+                            ChoicePill(
+                                text = ModuleConfig.innerAnimLabel(style),
+                                selected = config.innerAnimStyle == style,
+                                onClick = { onUpdate { it.copy(innerAnimStyle = style) } },
+                            )
+                        }
                     }
-                    Text("岛内动效样式", style = MaterialTheme.typography.bodyMedium)
                     Text(
                         ModuleConfig.innerAnimDescription(config.innerAnimStyle),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        ModuleConfig.INNER_ANIM_STYLES.forEach { style ->
-                            FilterChip(
-                                selected = config.innerAnimStyle == style,
-                                onClick = { onUpdate { it.copy(innerAnimStyle = style) } },
-                                label = { Text(ModuleConfig.innerAnimLabel(style)) },
-                            )
-                        }
-                    }
-                    Text("外侧流光强度", style = MaterialTheme.typography.bodyMedium)
-                    Text(
-                        "默认柔和微光，避免过亮影响观感；选「关闭」可仅保留岛内动效",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                }
+                InsetDivider()
+                Column(
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Text("外侧流光", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         ModuleConfig.OUTER_GLOW_LEVELS.forEach { level ->
-                            FilterChip(
+                            ChoicePill(
+                                text = ModuleConfig.outerGlowLabel(level),
                                 selected = config.outerGlowLevel == level,
                                 onClick = { onUpdate { it.copy(outerGlowLevel = level) } },
-                                label = { Text(ModuleConfig.outerGlowLabel(level)) },
                             )
                         }
                     }
-                    ToggleRow(
-                        "灵动弹性过渡与文字翻转",
-                        "展开/收起原生 Folme 弹簧动画与胶囊文字翻转",
-                        config.islandAnimations,
-                    ) { v ->
-                        onUpdate { it.copy(islandAnimations = v) }
-                    }
-                    HorizontalDivider()
-                    ToggleRow("Needs you 首次自动展开大岛", "islandFirstFloat = true", config.floatOnNeedsYou) { v ->
-                        onUpdate { it.copy(floatOnNeedsYou = v) }
-                    }
-                    ToggleRow("Finished 首次自动展开大岛", "完成时弹一次大岛，随后自动收起", config.floatOnFinished) { v ->
-                        onUpdate { it.copy(floatOnFinished = v) }
-                    }
-                    Text("超级岛自动消失时间（仅收起顶部岛，保留通知栏）", style = MaterialTheme.typography.bodyMedium)
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        ModuleConfig.TIMEOUT_OPTIONS.forEach { sec ->
-                            FilterChip(
-                                selected = config.islandTimeoutSec == sec,
-                                onClick = { onUpdate { it.copy(islandTimeoutSec = sec) } },
-                                label = { Text(if (sec == 0) "常驻" else "${sec}s") },
-                            )
-                        }
-                    }
-                    HorizontalDivider()
-                    ToggleRow("锁屏与息屏岛 (AOD) 脱敏", "隐藏仓库名与具体命令，保护隐私", config.lockscreenRedact) { v ->
-                        onUpdate { it.copy(lockscreenRedact = v) }
-                    }
-                    ToggleRow("附带 AOSP Promoted 兜底", "额外写入 android.requestPromotedOngoing（不含 ProgressStyle）", config.promotedFallback) { v ->
-                        onUpdate { it.copy(promotedFallback = v) }
-                    }
+                }
+                InsetDivider()
+                ToggleRow("展开弹性动画", "原生弹簧过渡与文字翻转", config.islandAnimations) { v ->
+                    onUpdate { it.copy(islandAnimations = v) }
                 }
             }
         }
 
         item {
-            Card(shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth()) {
-                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text("抓包与渠道映射（高级）", fontWeight = FontWeight.SemiBold)
-                    ToggleRow("抓取 Antigravity 原始通知字段", "仅调试排查时开启，日常关闭可减少通知解析开销", config.dumpEnabled) { v ->
-                        onUpdate { it.copy(dumpEnabled = v) }
+            SettingsGroup("行为") {
+                ToggleRow("待回复首次展开大岛", "来消息时先弹出卡片", config.floatOnNeedsYou) { v ->
+                    onUpdate { it.copy(floatOnNeedsYou = v) }
+                }
+                InsetDivider()
+                ToggleRow("已完成首次展开大岛", "完成时弹一次卡片", config.floatOnFinished) { v ->
+                    onUpdate { it.copy(floatOnFinished = v) }
+                }
+                InsetDivider()
+                Column(
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Text("自动收起时间", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        ModuleConfig.TIMEOUT_OPTIONS.forEach { sec ->
+                            ChoicePill(
+                                text = if (sec == 0) "常驻" else "${sec}s",
+                                selected = config.islandTimeoutSec == sec,
+                                onClick = { onUpdate { it.copy(islandTimeoutSec = sec) } },
+                            )
+                        }
                     }
-                    ToggleRow("详细日志 (Verbose)", "记录每条白名单放行决策", config.verboseLog) { v ->
-                        onUpdate { it.copy(verboseLog = v) }
-                    }
+                    Text(
+                        "仅收起顶部岛，通知栏消息会保留",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+        }
+
+        item {
+            SettingsGroup("隐私与兼容") {
+                ToggleRow("锁屏脱敏", "隐藏标题与具体命令", config.lockscreenRedact) { v ->
+                    onUpdate { it.copy(lockscreenRedact = v) }
+                }
+                InsetDivider()
+                ToggleRow("AOSP 兜底标记", "附带 requestPromotedOngoing", config.promotedFallback) { v ->
+                    onUpdate { it.copy(promotedFallback = v) }
+                }
+            }
+        }
+
+        item {
+            SettingsGroup("调试") {
+                ToggleRow("抓取原始通知字段", "排查时开启，日常建议关闭", config.dumpEnabled) { v ->
+                    onUpdate { it.copy(dumpEnabled = v) }
+                }
+                InsetDivider()
+                ToggleRow("详细日志", "记录白名单放行明细", config.verboseLog) { v ->
+                    onUpdate { it.copy(verboseLog = v) }
+                }
+                InsetDivider()
+                Column(
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
                     OutlinedTextField(
                         value = config.needsYouChannelHint,
                         onValueChange = { txt -> onUpdate { it.copy(needsYouChannelHint = txt) } },
-                        label = { Text("自定义 Needs you channelId（可选）") },
+                        label = { Text("自定义待回复 channelId（可选）") },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth(),
                     )
                     OutlinedTextField(
                         value = config.finishedChannelHint,
                         onValueChange = { txt -> onUpdate { it.copy(finishedChannelHint = txt) } },
-                        label = { Text("自定义 Finished channelId（可选）") },
+                        label = { Text("自定义已完成 channelId（可选）") },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth(),
                     )
@@ -762,7 +806,7 @@ private fun LogsTab(
         modifier = modifier
             .fillMaxSize()
             .padding(horizontal = 16.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
             SegmentedButton(
@@ -770,14 +814,14 @@ private fun LogsTab(
                 onClick = { mode = 0 },
                 shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2),
             ) {
-                Text("通知抓包 (${dumps.size})")
+                Text("抓包 (${dumps.size})")
             }
             SegmentedButton(
                 selected = mode == 1,
                 onClick = { mode = 1 },
                 shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2),
             ) {
-                Text("诊断日志 (${logs.size})")
+                Text("日志 (${logs.size})")
             }
         }
 
@@ -789,16 +833,17 @@ private fun LogsTab(
                 },
                 modifier = Modifier.weight(1f),
             ) {
-                Icon(Icons.Default.ContentCopy, contentDescription = null, modifier = Modifier.size(16.dp))
+                Icon(Icons.Outlined.ContentCopy, contentDescription = null, modifier = Modifier.size(16.dp))
                 Spacer(Modifier.width(6.dp))
-                Text("复制完整报告")
+                Text("复制报告")
             }
             OutlinedButton(
                 onClick = {
                     if (mode == 0) DiagnosticStore.clearDumps() else DiagnosticStore.clearLogs()
                 },
+                border = BorderStroke(0.5.dp, MaterialTheme.colorScheme.outlineVariant),
             ) {
-                Icon(Icons.Default.DeleteOutline, contentDescription = null, modifier = Modifier.size(16.dp))
+                Icon(Icons.Outlined.DeleteOutline, contentDescription = null, modifier = Modifier.size(16.dp))
                 Spacer(Modifier.width(4.dp))
                 Text("清空")
             }
@@ -806,25 +851,25 @@ private fun LogsTab(
 
         if (mode == 0) {
             if (dumps.isEmpty()) {
-                EmptyHint("暂无抓包或探针记录。\n打开一次 Antigravity 或触发通知后会自动出现在这里。")
+                EmptyHint("暂无抓包记录。\n日常默认关闭，可在设置页最下方临时开启。")
             } else {
                 LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxSize()) {
                     items(dumps) { item ->
-                        Card(shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth()) {
+                        GroupCard {
                             Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                 val ts = SimpleDateFormat("MM-dd HH:mm:ss", Locale.US).format(Date(item.timestampMs))
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Text(
-                                        "$ts · ${item.source} · ch=${item.channelId.ifBlank { "<null>" }}",
+                                        "$ts  ${item.source}  ${item.channelId.ifBlank { "<null>" }}",
                                         style = MaterialTheme.typography.labelMedium,
-                                        fontWeight = FontWeight.SemiBold,
+                                        fontWeight = FontWeight.Medium,
                                         modifier = Modifier.weight(1f),
                                     )
                                     IconButton(
                                         onClick = { copyToClipboard(context, "Notification Dump", item.body) },
                                         modifier = Modifier.size(28.dp),
                                     ) {
-                                        Icon(Icons.Default.ContentCopy, contentDescription = "复制", modifier = Modifier.size(16.dp))
+                                        Icon(Icons.Outlined.ContentCopy, contentDescription = "复制", modifier = Modifier.size(16.dp))
                                     }
                                 }
                                 Text(
@@ -832,6 +877,7 @@ private fun LogsTab(
                                     fontFamily = FontFamily.Monospace,
                                     fontSize = 11.sp,
                                     lineHeight = 15.sp,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
                             }
                         }
@@ -840,7 +886,7 @@ private fun LogsTab(
             }
         } else {
             if (logs.isEmpty()) {
-                EmptyHint("暂无诊断日志。\n点击总览页自测按钮或重启 SystemUI 后查看。")
+                EmptyHint("暂无日志记录。")
             } else {
                 LazyColumn(verticalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.fillMaxSize()) {
                     items(logs) { entry ->
@@ -849,11 +895,12 @@ private fun LogsTab(
                             fontFamily = FontFamily.Monospace,
                             fontSize = 11.sp,
                             lineHeight = 15.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clip(RoundedCornerShape(6.dp))
-                                .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
-                                .padding(horizontal = 8.dp, vertical = 4.dp),
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(MaterialTheme.colorScheme.surface)
+                                .padding(horizontal = 10.dp, vertical = 6.dp),
                         )
                     }
                 }
@@ -863,55 +910,134 @@ private fun LogsTab(
 }
 
 @Composable
-private fun InfoRow(label: String, value: String) {
-    Row(modifier = Modifier.fillMaxWidth()) {
+private fun SettingsGroup(title: String, content: @Composable ColumnScope.() -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text(
-            label,
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.72f),
-            modifier = Modifier.width(86.dp),
+            text = title,
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(start = 6.dp),
         )
-        Text(
-            value,
-            style = MaterialTheme.typography.bodySmall,
-            fontWeight = FontWeight.Medium,
-            color = MaterialTheme.colorScheme.onPrimaryContainer,
-        )
+        GroupCard(content = content)
     }
 }
 
 @Composable
-private fun StatusCheckRow(label: String, ok: Boolean) {
-    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-        Icon(
-            imageVector = if (ok) Icons.Default.CheckCircle else Icons.Default.Warning,
-            contentDescription = null,
-            tint = if (ok) Color(0xFF10B981) else Color(0xFFF59E0B),
-            modifier = Modifier.size(16.dp),
-        )
-        Spacer(Modifier.width(8.dp))
-        Text(label, style = MaterialTheme.typography.bodyMedium)
+private fun GroupCard(content: @Composable ColumnScope.() -> Unit) {
+    Surface(
+        color = MaterialTheme.colorScheme.surface,
+        shape = RoundedCornerShape(16.dp),
+        border = BorderStroke(0.5.dp, MaterialTheme.colorScheme.outlineVariant),
+        tonalElevation = 0.dp,
+        shadowElevation = 0.dp,
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(content = content)
     }
 }
 
 @Composable
-private fun StatusDot(ok: Boolean) {
-    Box(
-        modifier = Modifier
-            .size(10.dp)
-            .clip(CircleShape)
-            .background(if (ok) Color(0xFF10B981) else Color(0xFFF59E0B))
+private fun InsetDivider() {
+    HorizontalDivider(
+        modifier = Modifier.padding(start = 16.dp),
+        thickness = 0.5.dp,
+        color = MaterialTheme.colorScheme.outlineVariant,
     )
 }
 
 @Composable
+private fun InfoRow(label: String, value: String) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            label,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Spacer(Modifier.width(12.dp))
+        Text(
+            value,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurface,
+        )
+    }
+}
+
+@Composable
+private fun CheckRow(label: String, ok: Boolean) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+    ) {
+        Text(label, style = MaterialTheme.typography.bodyMedium)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                modifier = Modifier
+                    .size(7.dp)
+                    .clip(CircleShape)
+                    .background(if (ok) Color(0xFF22C55E) else Color(0xFFF59E0B))
+            )
+            Spacer(Modifier.width(6.dp))
+            Text(
+                if (ok) "已就绪" else "未挂载",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+@Composable
+private fun ChoicePill(
+    text: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+) {
+    Surface(
+        color = if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f),
+        contentColor = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+        shape = RoundedCornerShape(10.dp),
+        border = if (selected) {
+            BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.45f))
+        } else {
+            null
+        },
+        modifier = Modifier
+            .clip(RoundedCornerShape(10.dp))
+            .clickable(onClick = onClick),
+    ) {
+        Text(
+            text = text,
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+        )
+    }
+}
+
+@Composable
 private fun ToggleRow(title: String, subtitle: String, checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
-    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable { onCheckedChange(!checked) }
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
         Column(modifier = Modifier.weight(1f)) {
             Text(title, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
+            Spacer(Modifier.height(2.dp))
             Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        Spacer(Modifier.width(8.dp))
+        Spacer(Modifier.width(12.dp))
         Switch(checked = checked, onCheckedChange = onCheckedChange)
     }
 }
@@ -935,7 +1061,7 @@ private fun queryAppVersion(context: Context, pkg: String): String? = runCatchin
 private fun copyToClipboard(context: Context, label: String, text: String) {
     val cm = context.getSystemService(ClipboardManager::class.java) ?: return
     cm.setPrimaryClip(ClipData.newPlainText(label, text))
-    Toast.makeText(context, "已复制到剪贴板", Toast.LENGTH_SHORT).show()
+    Toast.makeText(context, "已复制", Toast.LENGTH_SHORT).show()
 }
 
 private fun buildDiagnosticReport(

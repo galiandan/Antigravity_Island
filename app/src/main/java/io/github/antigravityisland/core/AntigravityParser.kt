@@ -229,7 +229,7 @@ object AntigravityParser {
         val pubTitle = raw.publicTitle?.trim().orEmpty()
         val pubText = raw.publicText?.trim().orEmpty()
         return when {
-            pubTitle.isNotEmpty() && pubText.isNotEmpty() -> "$pubTitle · $pubText"
+            pubTitle.isNotEmpty() && pubText.isNotEmpty() -> "$pubTitle $pubText"
             pubText.isNotEmpty() -> pubText
             pubTitle.isNotEmpty() -> pubTitle
             else -> null
