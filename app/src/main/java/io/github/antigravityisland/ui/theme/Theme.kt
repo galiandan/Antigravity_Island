@@ -7,37 +7,60 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 
-// Restrained HyperOS-style neutral surfaces with a single sparse blue accent.
+// HyperOS / Miuix color tokens (OLED black dark mode, crisp #F7F7F7 light canvas, #3482FF accent)
+object MiuixColors {
+    val LightBackground = Color(0xFFF7F7F7)
+    val LightSurface = Color(0xFFFFFFFF)
+    val LightSurfaceSecondary = Color(0xFFF0F0F0)
+    val LightPrimary = Color(0xFF3482FF)
+    val LightPrimaryContainer = Color(0xFFE8F1FF)
+    val LightOnSurface = Color(0xFF191919)
+    val LightOnSurfaceSecondary = Color(0xFF8A8A8E)
+    val LightDivider = Color(0xFFECECEC)
+
+    val DarkBackground = Color(0xFF000000)
+    val DarkSurface = Color(0xFF1A1A1C)
+    val DarkSurfaceSecondary = Color(0xFF2C2C2E)
+    val DarkPrimary = Color(0xFF277AF7)
+    val DarkPrimaryContainer = Color(0xFF162840)
+    val DarkOnSurface = Color(0xFFE6E6E8)
+    val DarkOnSurfaceSecondary = Color(0xFF7D7D82)
+    val DarkDivider = Color(0xFF2C2C2F)
+
+    val SuccessGreen = Color(0xFF30C85E)
+    val WarningAmber = Color(0xFFFF9F0A)
+}
+
 private val DarkColors = darkColorScheme(
-    primary = Color(0xFF4C8DFF),
+    primary = MiuixColors.DarkPrimary,
     onPrimary = Color.White,
-    primaryContainer = Color(0xFF1E293B),
-    onPrimaryContainer = Color(0xFFE5EEFF),
-    secondary = Color(0xFFE6A23C),
-    tertiary = Color(0xFF34C759),
-    background = Color(0xFF0B0B0D),
-    surface = Color(0xFF161619),
-    surfaceVariant = Color(0xFF232327),
-    outlineVariant = Color(0xFF2A2A2F),
-    onBackground = Color(0xFFF2F2F5),
-    onSurface = Color(0xFFF2F2F5),
-    onSurfaceVariant = Color(0xFF8E8E95),
+    primaryContainer = MiuixColors.DarkPrimaryContainer,
+    onPrimaryContainer = Color(0xFF9DC3FF),
+    secondary = MiuixColors.WarningAmber,
+    tertiary = MiuixColors.SuccessGreen,
+    background = MiuixColors.DarkBackground,
+    surface = MiuixColors.DarkSurface,
+    surfaceVariant = MiuixColors.DarkSurfaceSecondary,
+    outlineVariant = MiuixColors.DarkDivider,
+    onBackground = MiuixColors.DarkOnSurface,
+    onSurface = MiuixColors.DarkOnSurface,
+    onSurfaceVariant = MiuixColors.DarkOnSurfaceSecondary,
 )
 
 private val LightColors = lightColorScheme(
-    primary = Color(0xFF1D6BFF),
+    primary = MiuixColors.LightPrimary,
     onPrimary = Color.White,
-    primaryContainer = Color(0xFFEBF2FF),
-    onPrimaryContainer = Color(0xFF123B8A),
-    secondary = Color(0xFFD97706),
-    tertiary = Color(0xFF16A34A),
-    background = Color(0xFFF4F5F7),
-    surface = Color.White,
-    surfaceVariant = Color(0xFFECEEF2),
-    outlineVariant = Color(0xFFE4E6EB),
-    onBackground = Color(0xFF111214),
-    onSurface = Color(0xFF111214),
-    onSurfaceVariant = Color(0xFF6B7078),
+    primaryContainer = MiuixColors.LightPrimaryContainer,
+    onPrimaryContainer = MiuixColors.LightPrimary,
+    secondary = MiuixColors.WarningAmber,
+    tertiary = MiuixColors.SuccessGreen,
+    background = MiuixColors.LightBackground,
+    surface = MiuixColors.LightSurface,
+    surfaceVariant = MiuixColors.LightSurfaceSecondary,
+    outlineVariant = MiuixColors.LightDivider,
+    onBackground = MiuixColors.LightOnSurface,
+    onSurface = MiuixColors.LightOnSurface,
+    onSurfaceVariant = MiuixColors.LightOnSurfaceSecondary,
 )
 
 @Composable
