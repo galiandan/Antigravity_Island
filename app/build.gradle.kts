@@ -38,8 +38,8 @@ android {
         applicationId = "io.github.galiandan.antigravityisland"
         minSdk = 34
         targetSdk = 37
-        versionCode = 9
-        versionName = "0.6.2"
+        versionCode = 10
+        versionName = "1.0.0"
     }
 
     if (hasReleaseSigning) {
