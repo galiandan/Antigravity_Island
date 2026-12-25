@@ -23,17 +23,18 @@ BUILD_TOOLS_DIR="$(find "$SDK_DIR/build-tools" -mindepth 1 -maxdepth 1 -type d |
 AAPT2="$BUILD_TOOLS_DIR/aapt2"
 APKSIGNER="$BUILD_TOOLS_DIR/apksigner"
 
+APP_ID="$(sed -n 's/.*applicationId = "\([^"]*\)".*/\1/p' app/build.gradle.kts | head -n 1)"
 VERSION_NAME="$(sed -n 's/.*versionName = "\([^"]*\)".*/\1/p' app/build.gradle.kts | head -n 1)"
 VERSION_CODE="$(sed -n 's/.*versionCode = \([0-9]*\).*/\1/p' app/build.gradle.kts | head -n 1)"
 TAG="v${VERSION_NAME}"
 APK="app/build/outputs/apk/release/app-release.apk"
 
-if [ -z "$VERSION_NAME" ] || [ -z "$VERSION_CODE" ]; then
-  echo "ERROR: Could not parse versionName/versionCode from app/build.gradle.kts"
+if [ -z "$APP_ID" ] || [ -z "$VERSION_NAME" ] || [ -z "$VERSION_CODE" ]; then
+  echo "ERROR: Could not parse applicationId/versionName/versionCode from app/build.gradle.kts"
   exit 1
 fi
 
-echo "==> Preparing release $TAG (versionCode=$VERSION_CODE)"
+echo "==> Preparing release $TAG ($APP_ID, versionCode=$VERSION_CODE)"
 
 if [ "$DRY_RUN" -eq 0 ]; then
   if [ -n "$(git status --porcelain)" ]; then
@@ -62,14 +63,15 @@ if [ ! -f "$APK" ]; then
   exit 1
 fi
 
-echo "==> Verifying APK version via aapt2..."
+echo "==> Verifying APK identity and version via aapt2..."
 ALL_BADGING="$("$AAPT2" dump badging "$APK")"
 BADGING="$(printf '%s\n' "$ALL_BADGING" | sed -n '1,5p')"
 echo "$BADGING"
+APK_ID="$(printf '%s\n' "$ALL_BADGING" | sed -n "s/^package: name='\([^']*\)'.*/\1/p" | sed -n '1p')"
 APK_VER="$(printf '%s\n' "$ALL_BADGING" | sed -n "s/.*versionName='\([^']*\)'.*/\1/p" | sed -n '1p')"
 APK_CODE="$(printf '%s\n' "$ALL_BADGING" | sed -n "s/.*versionCode='\([^']*\)'.*/\1/p" | sed -n '1p')"
-if [ "$APK_VER" != "$VERSION_NAME" ] || [ "$APK_CODE" != "$VERSION_CODE" ]; then
-  echo "ERROR: APK version ($APK_VER / $APK_CODE) does not match Gradle ($VERSION_NAME / $VERSION_CODE)"
+if [ "$APK_ID" != "$APP_ID" ] || [ "$APK_VER" != "$VERSION_NAME" ] || [ "$APK_CODE" != "$VERSION_CODE" ]; then
+  echo "ERROR: APK identity ($APK_ID / $APK_VER / $APK_CODE) does not match Gradle ($APP_ID / $VERSION_NAME / $VERSION_CODE)"
   exit 1
 fi
 

@@ -1,17 +1,17 @@
 package io.github.antigravityisland.core
 
 object Constants {
-    const val MODULE_PKG = "io.github.antigravityisland"
+    const val MODULE_PKG = "io.github.galiandan.antigravityisland"
     const val ANTIGRAVITY_PKG = "com.google.android.apps.antigravity"
     const val SYSTEMUI_PKG = "com.android.systemui"
     const val PREFS_GROUP = "config"
     const val LOG_TAG = "AntigravityIsland"
 
     // IPC actions (primitive/String extras only — no custom Parcelables)
-    const val ACTION_STATUS_REPORT = "io.github.antigravityisland.ACTION_STATUS_REPORT"
-    const val ACTION_STATUS_BATCH = "io.github.antigravityisland.ACTION_STATUS_BATCH"
-    const val ACTION_DUMP_REPORT = "io.github.antigravityisland.ACTION_DUMP_REPORT"
-    const val ACTION_REQUEST_STATUS = "io.github.antigravityisland.ACTION_REQUEST_STATUS"
+    const val ACTION_STATUS_REPORT = "io.github.galiandan.antigravityisland.ACTION_STATUS_REPORT"
+    const val ACTION_STATUS_BATCH = "io.github.galiandan.antigravityisland.ACTION_STATUS_BATCH"
+    const val ACTION_DUMP_REPORT = "io.github.galiandan.antigravityisland.ACTION_DUMP_REPORT"
+    const val ACTION_REQUEST_STATUS = "io.github.galiandan.antigravityisland.ACTION_REQUEST_STATUS"
 
     // Status report extras
     const val EXTRA_STAGE = "stage"
@@ -50,7 +50,7 @@ object Constants {
 
     // Island ownership & native HyperOS effect extra keys
     const val EXTRA_OWNER_KEY = "ag_island.owner"
-    const val OWNER_VALUE = "io.github.antigravityisland"
+    const val OWNER_VALUE = "io.github.galiandan.antigravityisland"
     const val EXTRA_GLOW_COLOR = "ag_island.glow_color"
     const val EXTRA_MIUI_EFFECT_SRC = "miui.effect.src"
     const val EXTRA_MIUI_BIG_ISLAND_EFFECT_SRC = "miui.bigIsland.effect.src"

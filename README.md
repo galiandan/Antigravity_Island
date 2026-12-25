@@ -49,7 +49,7 @@
 
 ## 安装与使用
 
-> **从 v0.4.0 及更早版本升级注意**：`v0.5.0` 起已切换为正式 Release 签名密钥，请先卸载旧版（debug 签名），再安装新版并重新启用作用域；后续版本可直接覆盖升级。
+> **从 v0.6.0 及更早版本升级注意**：`v0.6.1` 起为适配 `Xposed-Modules-Repo` 官方仓库收录规则，包名已规范迁移至 `io.github.galiandan.antigravityisland`（`v0.5.0` 起使用正式 Release 签名）。旧包用户请先卸载旧版本再安装新版并重新启用作用域；后续版本均可直接覆盖升级。
 
 1. 从 [Releases](../../releases/latest) 下载最新版 `app-release.apk` 并安装（或在 LSPosed / Vector 仓库列表中搜索安装）。
 2. 打开 **Vector / LSPosed 管理器** → 启用 **Antigravity 岛** → 确认勾选以下作用域：
