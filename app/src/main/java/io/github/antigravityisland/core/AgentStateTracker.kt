@@ -3,16 +3,16 @@ package io.github.antigravityisland.core
 import java.util.concurrent.ConcurrentHashMap
 
 /**
- * Tracks active Antigravity agent notifications and reserves a clean slot for future L2 runtime state.
+ * Tracks active Antigravity agent notifications for concurrent multi-task badges
+ * and duplicate-finished float suppression.
  */
 class AgentStateTracker {
 
     private val activeStages = ConcurrentHashMap<String, AgentStage>()
     private val finishedKeys = ConcurrentHashMap.newKeySet<String>()
-    private val runtimeStates = ConcurrentHashMap<String, AgentEvent>()
 
     /**
-     * Records an incoming L1 notification event and enriches it with live pending counts
+     * Records an incoming notification event and enriches it with live pending counts
      * and duplicate-finished suppression info.
      */
     fun recordEvent(event: AgentEvent): Pair<AgentEvent, Boolean> {
@@ -43,22 +43,13 @@ class AgentStateTracker {
         finishedKeys.remove(key)
     }
 
-    /** Stores an L2 live runtime state event (from App DexKit hook or desktop CLI hook relay). */
-    fun updateRuntimeState(event: AgentEvent) {
-        if (event.stage == AgentStage.DISMISSED || event.stage == AgentStage.FINISHED) {
-            runtimeStates.remove(event.key)
-        } else {
-            runtimeStates[event.key] = event
-        }
-    }
-
-    /** Returns an optional L2 runtime state matching the notification key or project title. */
-    fun findRuntimeState(key: String, projectOrTitle: String): AgentEvent? {
-        runtimeStates[key]?.let { return it }
-        if (projectOrTitle.isBlank()) return null
-        return runtimeStates.values.firstOrNull {
-            it.projectOrTitle.equals(projectOrTitle, ignoreCase = true)
-        }
+    /**
+     * Drops any keys no longer present in the app's real active notifications so swiping a
+     * notification directly from the shade never leaves stale concurrent counts behind.
+     */
+    fun retainActiveKeys(liveKeys: Set<String>) {
+        activeStages.keys.retainAll(liveKeys)
+        finishedKeys.retainAll(liveKeys)
     }
 
     fun pendingNeedsYouCount(): Int =
@@ -66,11 +57,8 @@ class AgentStateTracker {
 
     fun activeCount(): Int = activeStages.size
 
-    fun runtimeCount(): Int = runtimeStates.size
-
     fun clear() {
         activeStages.clear()
         finishedKeys.clear()
-        runtimeStates.clear()
     }
 }

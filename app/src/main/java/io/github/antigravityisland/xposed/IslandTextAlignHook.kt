@@ -552,21 +552,22 @@ object IslandTextAlignHook {
             val cachedRow = slot.rowRef.get()
             val cachedHost = slot.textHostRef.get()
             val cachedTv = slot.textViewRef?.get()
-            val cacheValid = cachedRow != null &&
-                cachedHost != null &&
-                cachedRow.isAttachedToWindow &&
-                cachedHost.parent === cachedRow &&
-                cachedRow.childCount == slot.lastRowChildCount &&
-                cachedHost.visibility == View.VISIBLE
 
             val row: ViewGroup
             val textHost: View
             val textView: TextView?
             val wrappers: List<View>
 
-            if (cacheValid) {
-                row = cachedRow!!
-                textHost = cachedHost!!
+            if (
+                cachedRow != null &&
+                cachedHost != null &&
+                cachedRow.isAttachedToWindow &&
+                cachedHost.parent === cachedRow &&
+                cachedRow.childCount == slot.lastRowChildCount &&
+                cachedHost.visibility == View.VISIBLE
+            ) {
+                row = cachedRow
+                textHost = cachedHost
                 textView = if (cachedTv != null && cachedTv.isAttachedToWindow) cachedTv else findFirstTextView(textHost)
                 slot.textViewRef = textView?.let(::WeakReference)
                 wrappers = slot.wrapperRefs.mapNotNull { it.get() }

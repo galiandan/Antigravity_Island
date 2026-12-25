@@ -10,7 +10,7 @@ import io.github.libxposed.api.XposedModuleInterface
 /**
  * Modern libxposed API 102 entry point for Vector 2.2+.
  * Scoped to `com.android.systemui` (in-place Super Island + single-package whitelist)
- * and `com.google.android.apps.antigravity` (raw notification dump & future L2 state hook).
+ * and `com.google.android.apps.antigravity` (primary in-place notify injection & optional raw dump).
  */
 class AntigravityIslandModule : XposedModule() {
 

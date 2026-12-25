@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "Release tag to publish/update (e.g. v0.4.0)"
+        description: "Release tag to publish/update (e.g. v0.5.0)"
         required: true
         type: string
 
@@ -20,6 +20,8 @@ jobs:
     env:
       RELEASE_TAG: ${{ github.event.inputs.tag || github.ref_name }}
       APK_PATH: .release-assets/app-release.apk
+      SUMS_PATH: .release-assets/SHA256SUMS.txt
+      META_PATH: .release-assets/RELEASE_META.env
       NOTES_FILE: RELEASE_NOTES.md
 
     steps:
@@ -35,31 +37,57 @@ jobs:
           path: .release-assets
           fetch-depth: 1
 
-      - name: Verify APK
+      - name: Verify APK, checksum, and version metadata
         run: |
-          if [ ! -f "$APK_PATH" ]; then
-            echo "Missing prebuilt APK at $APK_PATH on release-assets branch"
+          set -euo pipefail
+          for f in "$APK_PATH" "$SUMS_PATH" "$META_PATH"; do
+            if [ ! -f "$f" ]; then
+              echo "Missing required release asset: $f"
+              exit 1
+            fi
+          done
+
+          (cd .release-assets && sha256sum -c SHA256SUMS.txt)
+
+          # shellcheck disable=SC1090
+          source "$META_PATH"
+          echo "Release tag: $RELEASE_TAG | Asset TAG=${TAG:-} VERSION_NAME=${VERSION_NAME:-} VERSION_CODE=${VERSION_CODE:-}"
+          if [ "${TAG:-}" != "$RELEASE_TAG" ] || [ "v${VERSION_NAME:-}" != "$RELEASE_TAG" ]; then
+            echo "ERROR: release-assets version mismatch! Expected $RELEASE_TAG, got TAG=${TAG:-} VERSION_NAME=${VERSION_NAME:-}"
             exit 1
           fi
-          ls -lh "$APK_PATH"
-          sha256sum "$APK_PATH"
+
+          AAPT2="$(find "${ANDROID_HOME:-/usr/local/lib/android/sdk}/build-tools" -maxdepth 2 -name aapt2 2>/dev/null | sort -V | tail -n 1 || true)"
+          if [ -n "$AAPT2" ]; then
+            APK_VER="$("$AAPT2" dump badging "$APK_PATH" | sed -n "s/.*versionName='\([^']*\)'.*/\1/p" | head -n 1)"
+            echo "Verified APK binary versionName=$APK_VER"
+            if [ "$APK_VER" != "${RELEASE_TAG#v}" ]; then
+              echo "ERROR: APK binary versionName ($APK_VER) != tag (${RELEASE_TAG#v})"
+              exit 1
+            fi
+          else
+            echo "aapt2 not preinstalled on runner; relied on SHA256SUMS.txt + RELEASE_META.env"
+          fi
+
+          ls -lh "$APK_PATH" "$SUMS_PATH"
 
       - name: Create or update GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          set -euo pipefail
           if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
-            gh release upload "$RELEASE_TAG" "$APK_PATH" --clobber
+            gh release upload "$RELEASE_TAG" "$APK_PATH" "$SUMS_PATH" --clobber
             if [ -f "$NOTES_FILE" ]; then
               gh release edit "$RELEASE_TAG" --notes-file "$NOTES_FILE"
             fi
           else
             if [ -f "$NOTES_FILE" ]; then
-              gh release create "$RELEASE_TAG" "$APK_PATH" \
+              gh release create "$RELEASE_TAG" "$APK_PATH" "$SUMS_PATH" \
                 --title "$RELEASE_TAG" \
                 --notes-file "$NOTES_FILE"
             else
-              gh release create "$RELEASE_TAG" "$APK_PATH" \
+              gh release create "$RELEASE_TAG" "$APK_PATH" "$SUMS_PATH" \
                 --title "$RELEASE_TAG" \
                 --generate-notes
             fi

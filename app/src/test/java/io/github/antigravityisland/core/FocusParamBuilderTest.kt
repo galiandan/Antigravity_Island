@@ -55,11 +55,11 @@ class FocusParamBuilderTest {
         assertTrue(left.getJSONObject("textInfo").getBoolean("turnAnim"))
         assertEquals(FocusParamBuilder.COLOR_QUESTION, island.getString("highlightColor"))
 
-        // Pill right: notification content trimmed to 10 code points, no progress or timer
+        // Pill right: notification content trimmed by visual width (16 units), stripping trailing separator
         assertTrue(big.has("textInfo"))
         assertFalse(big.has("progressTextInfo"))
         assertFalse(big.has("sameWidthDigitInfo"))
-        assertEquals("secret-pay…", big.getJSONObject("textInfo").getString("title"))
+        assertEquals("secret-payments…", big.getJSONObject("textInfo").getString("title"))
         assertFalse(big.getJSONObject("textInfo").getBoolean("showHighlightColor"))
         assertTrue(big.getJSONObject("textInfo").getBoolean("turnAnim"))
 
@@ -145,7 +145,7 @@ class FocusParamBuilderTest {
             .getJSONObject("bigIslandArea")
             .getJSONObject("textInfo")
             .getString("title")
-        assertEquals("Your agent…", rightTitle)
+        assertEquals("Your agent run i…", rightTitle)
         assertEquals("Antigravity 已完成", root.getJSONObject("chatInfo").getString("title"))
 
         val sameEvent = AgentEvent(
@@ -324,5 +324,80 @@ class FocusParamBuilderTest {
             val ev = AgentEvent(key = "k", stage = stage, projectOrTitle = "t", summary = "s")
             assertEquals(FocusParamBuilder.PIC_ANTIGRAVITY, FocusParamBuilder.picKeyFor(ev))
         }
+    }
+
+    @Test
+    fun trimsRightPillByVisualWidthAcrossCjkAsciiAndMixed() {
+        assertEquals("一二三四五六七八…", trimByVisualWidth("一二三四五六七八九十", 16))
+        assertEquals("一二三四五六七八", trimByVisualWidth("一二三四五六七八", 16))
+        assertEquals("Design Antigravi…", trimByVisualWidth("Design Antigravity vector notification module", 16))
+        assertEquals("secret-payments…", trimByVisualWidth("secret-payments-repo", 16))
+        assertEquals("修复 login 页面…", trimByVisualWidth("修复 login 页面的 bug", 16))
+        assertEquals("Antigravity 岛", trimByVisualWidth("Antigravity 岛", 16))
+    }
+
+    @Test
+    fun formatsMultiTaskBadgeOnlyForNeedsYouWhenEnabled() {
+        val multiQuestion = AgentEvent(
+            key = "m1",
+            stage = AgentStage.NEEDS_YOU,
+            needsYouKind = NeedsYouKind.QUESTION,
+            projectOrTitle = "repo-a",
+            summary = "Need reply",
+            pendingNeedsYouCount = 2,
+        )
+        val enabledJson = JSONObject(
+            FocusParamBuilder.build(
+                multiQuestion,
+                FocusParamBuilder.Options(config = ModuleConfigSnapshot(showMultiTaskBadge = true)),
+            )
+        ).getJSONObject("param_v2")
+        assertEquals(
+            "需回复×2",
+            enabledJson.getJSONObject("param_island")
+                .getJSONObject("bigIslandArea")
+                .getJSONObject("imageTextInfoLeft")
+                .getJSONObject("textInfo")
+                .getString("title")
+        )
+        assertEquals("需回复×2 repo-a", enabledJson.getJSONObject("chatInfo").getString("title"))
+
+        val disabledJson = JSONObject(
+            FocusParamBuilder.build(
+                multiQuestion,
+                FocusParamBuilder.Options(config = ModuleConfigSnapshot(showMultiTaskBadge = false)),
+            )
+        ).getJSONObject("param_v2")
+        assertEquals(
+            "需回复",
+            disabledJson.getJSONObject("param_island")
+                .getJSONObject("bigIslandArea")
+                .getJSONObject("imageTextInfoLeft")
+                .getJSONObject("textInfo")
+                .getString("title")
+        )
+        assertEquals("需回复 repo-a", disabledJson.getJSONObject("chatInfo").getString("title"))
+
+        val multiApproval = multiQuestion.copy(needsYouKind = NeedsYouKind.APPROVAL, pendingNeedsYouCount = 3)
+        val approvalJson = JSONObject(FocusParamBuilder.build(multiApproval)).getJSONObject("param_v2")
+        assertEquals(
+            "待审批×3",
+            approvalJson.getJSONObject("param_island")
+                .getJSONObject("bigIslandArea")
+                .getJSONObject("imageTextInfoLeft")
+                .getJSONObject("textInfo")
+                .getString("title")
+        )
+
+        val finishedWithCount = multiQuestion.copy(stage = AgentStage.FINISHED, pendingNeedsYouCount = 4)
+        val finishedJson = JSONObject(FocusParamBuilder.build(finishedWithCount)).getJSONObject("param_v2")
+        assertEquals(
+            "已完成",
+            finishedJson.getJSONObject("param_island")
+                .getJSONObject("bigIslandArea")
+                .getJSONObject("imageTextInfoLeft")
+                .getJSONObject("textInfo")
+                .getString("title")
+        )
     }
 }

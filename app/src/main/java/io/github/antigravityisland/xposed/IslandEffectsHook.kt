@@ -342,11 +342,11 @@ object IslandEffectsHook {
                     if (!hasActiveGlowTargets) {
                         return@hookMethod chain.proceed()
                     }
-                    val gv = chain.thisObject
+                    val gv = chain.thisObject ?: return@hookMethod chain.proceed()
                     val cfg = ModuleConfig.current
                     val origAlpha = (chain.args.getOrNull(0) as? Number)?.toFloat() ?: 0f
                     val scaledAlpha: Float
-                    val ownedGlow = gv != null && glowTargets.containsKey(gv)
+                    val ownedGlow = glowTargets.containsKey(gv)
                     val result = if (ownedGlow && cfg.enabled && cfg.outerGlowLevel > 0) {
                         val profile = GlowPalette.profileForLevel(cfg.outerGlowLevel)
                         scaledAlpha = (origAlpha * profile.alphaScale).coerceIn(0f, 1f)
@@ -357,7 +357,7 @@ object IslandEffectsHook {
                         scaledAlpha = origAlpha
                         chain.proceed()
                     }
-                    if (usesOs4Shared && sharedAccess != null && scaledAlpha > 0f && ownedGlow && gv != null) {
+                    if (usesOs4Shared && sharedAccess != null && scaledAlpha > 0f && ownedGlow) {
                         runCatching { restoreSharedGlowContainers(gv, sharedAccess) }
                     }
                     result

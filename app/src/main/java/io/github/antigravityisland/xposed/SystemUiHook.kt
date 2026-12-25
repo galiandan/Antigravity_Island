@@ -10,6 +10,7 @@ import io.github.antigravityisland.core.Constants
 import io.github.antigravityisland.core.HyperOsCompat
 import io.github.antigravityisland.core.ModuleConfig
 import io.github.antigravityisland.core.StatusBridge
+import io.github.libxposed.api.XposedInterface
 import io.github.libxposed.api.XposedModule
 import java.util.Collections
 import java.util.WeakHashMap
@@ -40,6 +41,10 @@ object SystemUiHook {
     private val fallbackHookInstalled = AtomicBoolean(false)
     private val reconDone = AtomicBoolean(false)
     private val configListenerRegistered = AtomicBoolean(false)
+    private val islandPluginCaptured = AtomicBoolean(false)
+    private val focusPluginCaptured = AtomicBoolean(false)
+    private val dexWatcherUnhooked = AtomicBoolean(false)
+    private val dexWatcherHandles = Collections.synchronizedList(ArrayList<XposedInterface.HookHandle>())
 
     @Volatile
     private var pipelineHooked = false
@@ -54,6 +59,10 @@ object SystemUiHook {
         fallbackHookInstalled.set(false)
         reconDone.set(false)
         configListenerRegistered.set(false)
+        islandPluginCaptured.set(false)
+        focusPluginCaptured.set(false)
+        dexWatcherUnhooked.set(false)
+        dexWatcherHandles.clear()
         pipelineHooked = false
         systemUiContext = null
     }
@@ -76,7 +85,10 @@ object SystemUiHook {
         IslandAutoDismissManager.install(module, cl)
         IslandEffectsHook.install(module, cl)
         hookPluginFactory(module, cl)
-        watchPluginClassLoaders(module)
+        inspectLoaderAndMaybeUnhook(module, cl)
+        if (!dexWatcherUnhooked.get()) {
+            watchPluginClassLoaders(module)
+        }
 
         if (!pipelineHooked) {
             hookAospListenerFallback(module)
@@ -192,6 +204,7 @@ object SystemUiHook {
                 IslandTextAlignHook.install(module, pluginLoader)
                 IslandAutoDismissManager.install(module, pluginLoader)
                 IslandEffectsHook.install(module, pluginLoader)
+                inspectLoaderAndMaybeUnhook(module, pluginLoader)
             }
             result
         }
@@ -200,12 +213,13 @@ object SystemUiHook {
     /**
      * HyperOS 4 loads the focus-notification plugin (`NotificationSettingsManager`, `SignatureChecker`)
      * via a separate `BaseDexClassLoader` created after SystemUI starts. Fast-probing two marker
-     * classes avoids ~25 ClassNotFoundExceptions on unrelated loaders while reliably catching the plugin.
+     * classes avoids ~25 ClassNotFoundExceptions on unrelated loaders while reliably catching the plugin,
+     * and the watcher unhooks itself automatically once both plugins and the main pipeline are hooked.
      */
     private fun watchPluginClassLoaders(module: XposedModule) {
-        if (!loaderWatchInstalled.compareAndSet(false, true)) return
+        if (dexWatcherUnhooked.get() || !loaderWatchInstalled.compareAndSet(false, true)) return
         val baseDex = runCatching { Class.forName("dalvik.system.BaseDexClassLoader") }.getOrNull() ?: return
-        val count = HookHelper.hookAllConstructors(
+        val handles = HookHelper.hookAllConstructorsReturningHandles(
             module = module,
             clazz = baseDex,
             idPrefix = "sysui:dexloader_watch",
@@ -216,18 +230,55 @@ object SystemUiHook {
                 if (!pipelineHooked) {
                     hookPipeline(module, loader)
                 }
-                val isIslandLoader = HookHelper.findClassOrNull(loader, PLUGIN_MARKER_ISLAND) != null
-                val isFocusLoader = HookHelper.findClassOrNull(loader, PLUGIN_MARKER_FOCUS) != null
-                if (isIslandLoader || isFocusLoader) {
-                    FocusPermissionBypass.install(module, loader)
-                    IslandTextAlignHook.install(module, loader)
-                    IslandAutoDismissManager.install(module, loader)
-                    IslandEffectsHook.install(module, loader)
-                }
+                inspectLoaderAndMaybeUnhook(module, loader, installHooksOnMatch = true)
             }
             result
         }
-        module.log(Log.INFO, Constants.LOG_TAG, "HOOK-06 watching BaseDexClassLoader ctors=$count")
+        if (dexWatcherUnhooked.get()) {
+            HookHelper.unhookHandles(handles)
+        } else {
+            dexWatcherHandles.addAll(handles)
+        }
+        module.log(Log.INFO, Constants.LOG_TAG, "HOOK-06 watching BaseDexClassLoader ctors=${handles.size}")
+    }
+
+    private fun inspectLoaderAndMaybeUnhook(
+        module: XposedModule,
+        loader: ClassLoader,
+        installHooksOnMatch: Boolean = false,
+    ) {
+        val isIslandLoader = !islandPluginCaptured.get() &&
+            HookHelper.findClassOrNull(loader, PLUGIN_MARKER_ISLAND) != null
+        val isFocusLoader = !focusPluginCaptured.get() &&
+            HookHelper.findClassOrNull(loader, PLUGIN_MARKER_FOCUS) != null
+        if (isIslandLoader) islandPluginCaptured.set(true)
+        if (isFocusLoader) focusPluginCaptured.set(true)
+        if (installHooksOnMatch && (isIslandLoader || isFocusLoader)) {
+            FocusPermissionBypass.install(module, loader)
+            IslandTextAlignHook.install(module, loader)
+            IslandAutoDismissManager.install(module, loader)
+            IslandEffectsHook.install(module, loader)
+        }
+        if (pipelineHooked && islandPluginCaptured.get() && focusPluginCaptured.get()) {
+            unhookDexWatcher(module)
+        }
+    }
+
+    private fun unhookDexWatcher(module: XposedModule) {
+        if (!dexWatcherUnhooked.compareAndSet(false, true)) return
+        val toUnhook = synchronized(dexWatcherHandles) {
+            val copy = dexWatcherHandles.toList()
+            dexWatcherHandles.clear()
+            copy
+        }
+        if (toUnhook.isNotEmpty()) {
+            HookHelper.unhookHandles(toUnhook)
+            module.log(
+                Log.INFO,
+                Constants.LOG_TAG,
+                "HOOK-09 BaseDexClassLoader watcher auto-unhooked (island+focus captured)"
+            )
+        }
     }
 
     private fun hookApplicationCreate(module: XposedModule) {
@@ -243,9 +294,7 @@ object SystemUiHook {
             if (app != null && systemUiContext == null) {
                 systemUiContext = app
                 StatusBridge.attachContext(app)
-                StatusBridge.registerSystemUiReceivers(app) { rtEvent ->
-                    NotificationEnricher.onRuntimeState(rtEvent)
-                }
+                StatusBridge.registerPingResponder(app)
                 IslandInnerAnimHook.attachContext(app)
                 val proto = HyperOsCompat.protocolVersion(app)
                 val os = HyperOsCompat.osVersionName()

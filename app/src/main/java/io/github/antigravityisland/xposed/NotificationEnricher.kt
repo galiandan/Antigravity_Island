@@ -3,8 +3,6 @@ package io.github.antigravityisland.xposed
 import android.content.Context
 import android.service.notification.StatusBarNotification
 import android.util.Log
-import io.github.antigravityisland.core.AgentEvent
-import io.github.antigravityisland.core.AgentStage
 import io.github.antigravityisland.core.AgentStateTracker
 import io.github.antigravityisland.core.AntigravityParser
 import io.github.antigravityisland.core.Constants
@@ -28,10 +26,6 @@ object NotificationEnricher {
 
     private val tracker = AgentStateTracker()
     private val seenDumpFingerprints = Collections.synchronizedSet(HashSet<String>())
-
-    fun onRuntimeState(event: AgentEvent) {
-        tracker.updateRuntimeState(event)
-    }
 
     fun onNotificationPosted(module: XposedModule, sbn: StatusBarNotification?, context: Context?) {
         val item = sbn ?: return
@@ -119,8 +113,7 @@ object NotificationEnricher {
         }
 
         // Backup SystemUI-side enrichment when notify() wasn't pre-enriched
-        val merged = mergeWithRuntime(parsed)
-        val (tracked, isDuplicateFinished) = tracker.recordEvent(merged)
+        val (tracked, isDuplicateFinished) = tracker.recordEvent(parsed)
 
         val protocol = HyperOsCompat.protocolVersion(context)
         val bytes = IslandPayload.attach(
@@ -156,15 +149,5 @@ object NotificationEnricher {
         val key = item.key ?: "${item.packageName}:${item.id}:${item.tag ?: ""}"
         IslandAutoDismissManager.cancel(key)
         tracker.onRemoved(key)
-    }
-
-    private fun mergeWithRuntime(event: AgentEvent): AgentEvent {
-        if (event.isSelfTest || event.stage == AgentStage.FINISHED) return event
-        val rt = tracker.findRuntimeState(event.key, event.projectOrTitle) ?: return event
-        return event.copy(
-            stepCurrent = event.stepCurrent ?: rt.stepCurrent,
-            stepTotal = event.stepTotal ?: rt.stepTotal,
-            startTimeMs = event.startTimeMs ?: rt.startTimeMs,
-        )
     }
 }

@@ -24,6 +24,7 @@ object RawNotificationDumper {
         )
     }
 
+    @Suppress("DEPRECATION")
     fun dump(
         source: String,
         key: String,

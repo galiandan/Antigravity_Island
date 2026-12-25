@@ -126,7 +126,7 @@ object FocusParamBuilder {
             param.put("param_island", buildIsland(event, options))
         }
 
-        param.put("chatInfo", buildChatInfo(event, summaryLimit))
+        param.put("chatInfo", buildChatInfo(event, cfg, summaryLimit))
 
         return JSONObject().put("param_v2", param).toString()
     }
@@ -153,7 +153,7 @@ object FocusParamBuilder {
 
     private fun buildBigIslandArea(event: AgentEvent, cfg: ModuleConfigSnapshot): JSONObject {
         val leftText = JSONObject()
-            .put("title", event.islandLeftTitle())
+            .put("title", event.islandLeftPillTitle(cfg.showMultiTaskBadge))
             .put("showHighlightColor", true)
             .put("narrowFont", false)
             .put("turnAnim", cfg.islandAnimations)
@@ -174,8 +174,8 @@ object FocusParamBuilder {
             .put("textInfo", rightText)
     }
 
-    private fun buildChatInfo(event: AgentEvent, summaryLimit: Int): JSONObject {
-        val stageLabel = event.islandLeftTitle()
+    private fun buildChatInfo(event: AgentEvent, cfg: ModuleConfigSnapshot, summaryLimit: Int): JSONObject {
+        val stageLabel = event.islandLeftPillTitle(cfg.showMultiTaskBadge)
         val rawTitle = event.projectOrTitle.trim()
         val rawSummary = event.summary.trim()
         val chatTitle = if (
@@ -206,7 +206,7 @@ object FocusParamBuilder {
         } else {
             event.summary.trim().ifBlank { "Antigravity" }
         }
-        return trimByCodePoints(chosen, 10)
+        return trimByVisualWidth(chosen, 16)
     }
 
     private fun picObj(picKey: String): JSONObject =

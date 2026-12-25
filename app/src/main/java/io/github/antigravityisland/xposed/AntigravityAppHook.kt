@@ -143,6 +143,19 @@ object AntigravityAppHook {
                 runCatching {
                     val raw = AntigravityParser.extractRaw(key, Constants.ANTIGRAVITY_PKG, original, tag = tag)
                     val parsed = AntigravityParser.parse(raw, cfg) ?: return@runCatching null
+                    runCatching {
+                        val active = appContext?.getSystemService(NotificationManager::class.java)?.activeNotifications
+                        if (active != null) {
+                            val liveKeys = HashSet<String>(active.size)
+                            for (sbn in active) {
+                                val flags = sbn.notification?.flags ?: 0
+                                if ((flags and AntigravityParser.FLAG_GROUP_SUMMARY) == 0) {
+                                    liveKeys.add("${sbn.packageName}:${sbn.id}:${sbn.tag ?: ""}")
+                                }
+                            }
+                            tracker.retainActiveKeys(liveKeys)
+                        }
+                    }
                     val (tracked, isDuplicateFinished) = tracker.recordEvent(parsed)
                     val proto = HyperOsCompat.protocolVersion(appContext).coerceAtLeast(3)
                     val resultPair = IslandPayload.attachToClone(

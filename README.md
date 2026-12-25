@@ -1,5 +1,10 @@
 # Antigravity_Island（反重力岛）
 
+[![Release](https://img.shields.io/github/v/release/galiandan/Antigravity_Island?style=flat-square&color=3482FF)](../../releases/latest)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg?style=flat-square)](LICENSE)
+![Platform](https://img.shields.io/badge/HyperOS%204-Android%2017-orange?style=flat-square)
+![Framework](https://img.shields.io/badge/libxposed-API%20102-blue?style=flat-square)
+
 面向 **Xiaomi HyperOS 4（Android 17）** 的 **Vector / LSPosed（`libxposed` API 102）** 原位超级岛模块，将 **Google Antigravity Mobile**（`com.google.android.apps.antigravity`）的真实通知原位增强为小米超级岛胶囊与展开卡片（`miui.focus.param` `param_v2` + `param_island`）。
 
 > 仅作用于 `com.google.android.apps.antigravity`（与模块内自测通知），不劫持、不解锁其他应用。
@@ -12,8 +17,10 @@
 - **单包最小白名单放行**
   - `FocusPermissionBypass` 仅对 `com.google.android.apps.antigravity` 与模块自测通知放行 HyperOS 4 焦点/超级岛白名单校验（`NotificationSettingsManager`、`FocusNotifUtils`、`SignatureChecker`、`NotificationProviderPublic`），不做全局解锁。
 - **清晰简洁的胶囊与卡片样式**
-  - 左侧：Antigravity 圆角图标 + 分态彩色标签（**需回复** 蓝 / 琥珀、**已完成** 绿），支持在 Logo 与挖孔之间自动居中。
-  - 右侧：原通知标题/摘要内容。
+  - 左侧：Antigravity 圆角图标 + 分态彩色标签（**需回复** 蓝、**待审批** 琥珀、**已完成** 绿），支持在 Logo 与挖孔之间自动居中。
+  - 多任务同时待处理时，左侧自动显示 `需回复×2` / `待审批×2` 角标（可在「设置 → 行为」关闭），并对齐系统 `activeNotifications` 防止计数残留。
+  - 右侧：按视觉宽度智能截断（中文算 2、英文/数字算 1，上限 16 单位），中英文标题都能充分利用胶囊空间。
+  - 展开卡片采用简洁的 `已完成 <标题>` / `需回复 <标题>` 样式（无多余圆点分隔符）。
   - 统一可调自动消失时间（默认 `20s`，支持 `10 / 15 / 20 / 30 / 60s / 常驻`），到期仅收起顶部岛，保留通知栏消息；修复同 key 重复通知无法再次上岛的问题。
   - 支持锁屏与 AOD 息屏岛隐私脱敏。
 - **克制且协调的岛内/外侧动效**
@@ -24,8 +31,12 @@
     - **同步扫光**：单束物理对齐的斜向光波同步拂过玻璃、Logo、左状态字与右标题
     - **星云极光**：单一旋转光源将 1dp 描边高光与光球锁定至同一角度
   - 展开/收起支持原生 Folme 弹性过渡。
-- **低功耗与高性能设计（v0.3.0）**
+- **HyperOS / Miuix 风格伴生 App（v0.4.0+）**
+  - 原生 Compose 实现的类 HyperOS / Miuix 扁平大圆角设计（浅灰画布 / OLED 纯黑深色模式），透明系统栏无缝衔接。
+  - 「设置」页顶栏与「外观」卡片内置即时预览入口，调整动效与流光无需切回「状态」页。
+- **低功耗与高性能设计（v0.3.0 / v0.5.0）**
   - 自研省电帧调度循环（慢呼吸/极光 ~30fps、扫光活跃期 ~60fps、静息期最长 `400ms` 零重绘），**息屏或开启省电模式自动暂停（0 唤醒、0 绘图）**。
+  - `BaseDexClassLoader` 插件监听在捕获主管道、超级岛与焦点通知插件后自动 `unhook()`，消除后续加载主题/WebView 时的拦截开销。
   - 移除静态广播接收器，后台来通知不再冷启动或唤醒模块 App；打开 App 时采用单条批量广播 + `500ms` 异步防抖落盘。
   - `WeakHashMap` 线程安全反射缓存、120Hz 热路径无锁短路、非目标应用不创建槽位也不挂布局监听。
   - 日常默认关闭原始字段抓包，零额外解析开销。
@@ -38,17 +49,19 @@
 
 ## 安装与使用
 
-1. 从 [Releases](../../releases) 下载最新版 `app-release.apk` 并安装（或在 LSPosed / Vector 仓库列表中搜索安装）。
+> **从 v0.4.0 及更早版本升级注意**：`v0.5.0` 起已切换为正式 Release 签名密钥，请先卸载旧版（debug 签名），再安装新版并重新启用作用域；后续版本可直接覆盖升级。
+
+1. 从 [Releases](../../releases/latest) 下载最新版 `app-release.apk` 并安装（或在 LSPosed / Vector 仓库列表中搜索安装）。
 2. 打开 **Vector / LSPosed 管理器** → 启用 **Antigravity 岛** → 确认勾选以下作用域：
    - `com.android.systemui`（必选；管理器默认隐藏系统应用，可打开「显示系统应用」后勾选，或直接在模块 App 内点击 **一键申请缺失作用域**）
    - `com.google.android.apps.antigravity`（推荐，用于发端原位注岛）
 3. 点击模块 App 主界面右上角 **重启图标**（授权 Root 后选择 **重启系统界面**），或手动重启一次手机。
-4. 打开 **Antigravity 岛 → 总览**：
+4. 打开 **Antigravity 岛 → 状态**：
    - 确认 SystemUI 与白名单放行已挂载。
-   - 授予通知权限后，可点击 **待回复** / **已完成** 直接体验超级岛效果，再到「规则」中调整自动消失时长、岛内动效样式和外侧流光强度。
-5. 如需排查问题，可在「规则」底部临时开启 **抓取 Antigravity 原始通知字段**，并在「抓包」页复制完整诊断报告；日常建议保持关闭。
+   - 授予通知权限后，可点击 **待回复** / **已完成** 直接体验超级岛效果，再到 **设置** 中调整自动消失时长、岛内动效样式、外侧流光强度与多任务计数开关（设置页可直接预览）。
+5. 如需排查问题，可在 **设置** 底部临时开启 **抓取原始通知字段**，并在 **日志** 页复制完整诊断报告；日常建议保持关闭。
 
-## 本地构建
+## 本地构建与发布
 
 环境要求：JDK 17+、Android SDK 37（`platforms;android-37.0`、`build-tools;37.0.0`）、Gradle 9.6.1 / AGP 9.2.1。
 
@@ -57,6 +70,15 @@
 ./gradlew assembleDebug assembleRelease
 ```
 
-产物位于：
-- `app/build/outputs/apk/release/app-release.apk`（R8 压缩精简版）
-- `app/build/outputs/apk/debug/app-debug.apk`
+若本地存在 `keystore.properties`（或环境变量 `KEYSTORE_PATH` / `KEYSTORE_PASSWORD` / `KEY_ALIAS` / `KEY_PASSWORD`），`assembleRelease` 会自动使用正式密钥签名；否则自动回退至 debug 签名以便第三方贡献者本地调试。
+
+维护者发布新版本可使用内置校验脚本（单测 → 正式签名打包 → `aapt2`/`apksigner`/DEX 校验 → 推送 `release-assets` → 打 tag 触发 GitHub Actions 秒级发布）：
+
+```bash
+./scripts/release.sh --dry-run   # 仅本地校验与打包
+./scripts/release.sh             # 校验并推送 release-assets 与版本 tag
+```
+
+## 开源协议
+
+本项目基于 [MIT License](LICENSE) 开源。

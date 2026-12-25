@@ -32,6 +32,7 @@ import androidx.compose.material.icons.automirrored.outlined.Article
 import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.NotificationsActive
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.RestartAlt
 import androidx.compose.material.icons.outlined.Tune
@@ -107,9 +108,19 @@ fun MainScreen(
     var rootGranted by remember { mutableStateOf<Boolean?>(null) }
     var rootBusy by remember { mutableStateOf(false) }
     var menuExpanded by remember { mutableStateOf(false) }
+    var previewMenuExpanded by remember { mutableStateOf(false) }
     var confirmRestartDialog by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+
+    val triggerPreview: (() -> Unit) -> Unit = { action ->
+        if (!hasNotifPermission) {
+            onRequestNotifPermission()
+            Toast.makeText(context, "请先授予通知权限", Toast.LENGTH_SHORT).show()
+        } else {
+            action()
+        }
+    }
 
     val rootStatusText = when (rootGranted) {
         true -> "已授权"
@@ -152,6 +163,44 @@ fun MainScreen(
                     }
                 },
                 actions = {
+                    if (selectedTab == 1) {
+                        Box {
+                            IconButton(onClick = { previewMenuExpanded = true }) {
+                                Icon(Icons.Outlined.NotificationsActive, contentDescription = "效果预览")
+                            }
+                            DropdownMenu(
+                                expanded = previewMenuExpanded,
+                                onDismissRequest = { previewMenuExpanded = false },
+                                shape = RoundedCornerShape(16.dp),
+                                containerColor = MaterialTheme.colorScheme.surface,
+                                tonalElevation = 0.dp,
+                                shadowElevation = 6.dp,
+                            ) {
+                                DropdownMenuItem(
+                                    text = { Text("预览「待回复」", fontSize = 14.5.sp) },
+                                    onClick = {
+                                        previewMenuExpanded = false
+                                        triggerPreview { SelfTestController.sendNeedsYou(context) }
+                                    },
+                                )
+                                DropdownMenuItem(
+                                    text = { Text("预览「已完成」", fontSize = 14.5.sp) },
+                                    onClick = {
+                                        previewMenuExpanded = false
+                                        triggerPreview { SelfTestController.sendFinished(context) }
+                                    },
+                                )
+                                MiuixDivider(insetStart = 12)
+                                DropdownMenuItem(
+                                    text = { Text("清除预览", fontSize = 14.5.sp) },
+                                    onClick = {
+                                        previewMenuExpanded = false
+                                        SelfTestController.clearAll(context)
+                                    },
+                                )
+                            }
+                        }
+                    }
                     Box {
                         IconButton(
                             onClick = { menuExpanded = true },
@@ -277,6 +326,8 @@ fun MainScreen(
                 modifier = Modifier.padding(padding),
                 config = config,
                 serviceConnected = serviceState.connected,
+                hasNotifPermission = hasNotifPermission,
+                onRequestNotifPermission = onRequestNotifPermission,
                 onUpdate = { transform -> app.updateConfig(transform) },
             )
             2 -> LogsTab(
@@ -685,8 +736,20 @@ private fun SettingsTab(
     modifier: Modifier,
     config: ModuleConfigSnapshot,
     serviceConnected: Boolean,
+    hasNotifPermission: Boolean,
+    onRequestNotifPermission: () -> Unit,
     onUpdate: ((ModuleConfigSnapshot) -> ModuleConfigSnapshot) -> Unit,
 ) {
+    val context = LocalContext.current
+    val triggerPreview: (() -> Unit) -> Unit = { action ->
+        if (!hasNotifPermission) {
+            onRequestNotifPermission()
+            Toast.makeText(context, "请先授予通知权限", Toast.LENGTH_SHORT).show()
+        } else {
+            action()
+        }
+    }
+
     LazyColumn(
         modifier = modifier.fillMaxSize(),
         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
@@ -781,6 +844,39 @@ private fun SettingsTab(
                     MiuixSwitchPreference("展开弹性动画", "原生弹簧过渡与文字翻转", config.islandAnimations) { v ->
                         onUpdate { it.copy(islandAnimations = v) }
                     }
+                    MiuixDivider()
+                    Column(
+                        modifier = Modifier.padding(horizontal = 18.dp, vertical = 14.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        Text("即时预览", fontSize = 15.5.sp, fontWeight = FontWeight.Medium)
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            MiuixButton(
+                                text = "待回复",
+                                onClick = { triggerPreview { SelfTestController.sendNeedsYou(context) } },
+                                containerColor = MaterialTheme.colorScheme.primary,
+                                contentColor = Color.White,
+                                modifier = Modifier.weight(1f).height(38.dp),
+                            )
+                            MiuixButton(
+                                text = "已完成",
+                                onClick = { triggerPreview { SelfTestController.sendFinished(context) } },
+                                containerColor = MiuixColors.SuccessGreen,
+                                contentColor = Color.White,
+                                modifier = Modifier.weight(1f).height(38.dp),
+                            )
+                            MiuixButton(
+                                text = "清除",
+                                onClick = { SelfTestController.clearAll(context) },
+                                containerColor = MaterialTheme.colorScheme.surfaceVariant,
+                                contentColor = MaterialTheme.colorScheme.onSurface,
+                                modifier = Modifier.height(38.dp),
+                            )
+                        }
+                    }
                 }
             }
         }
@@ -795,6 +891,10 @@ private fun SettingsTab(
                     MiuixDivider()
                     MiuixSwitchPreference("已完成首次展开大岛", "完成时弹一次卡片", config.floatOnFinished) { v ->
                         onUpdate { it.copy(floatOnFinished = v) }
+                    }
+                    MiuixDivider()
+                    MiuixSwitchPreference("多任务待回复计数", "多个任务同时等待时左侧显示 ×数量", config.showMultiTaskBadge) { v ->
+                        onUpdate { it.copy(showMultiTaskBadge = v) }
                     }
                     MiuixDivider()
                     Column(

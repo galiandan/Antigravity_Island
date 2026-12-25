@@ -12,7 +12,6 @@ object Constants {
     const val ACTION_STATUS_BATCH = "io.github.antigravityisland.ACTION_STATUS_BATCH"
     const val ACTION_DUMP_REPORT = "io.github.antigravityisland.ACTION_DUMP_REPORT"
     const val ACTION_REQUEST_STATUS = "io.github.antigravityisland.ACTION_REQUEST_STATUS"
-    const val ACTION_RUNTIME_STATE = "io.github.antigravityisland.ACTION_RUNTIME_STATE"
 
     // Status report extras
     const val EXTRA_STAGE = "stage"
@@ -61,15 +60,6 @@ object Constants {
     const val LEGACY_LIVE_RUN_CHANNEL_ID = "antigravity_island_live_run"
     const val LEGACY_LIVE_RUN_TAG = "antigravity_island_live_run"
     const val LEGACY_LIVE_RUN_NOTIFICATION_ID = 9201
-
-    // Future L2 runtime state extras
-    const val EXTRA_RT_KEY = "rt_key"
-    const val EXTRA_RT_STAGE = "rt_stage"
-    const val EXTRA_RT_TITLE = "rt_title"
-    const val EXTRA_RT_SUMMARY = "rt_summary"
-    const val EXTRA_RT_STEP = "rt_step"
-    const val EXTRA_RT_TOTAL = "rt_total"
-    const val EXTRA_RT_START_MS = "rt_start_ms"
 
     // Diagnostic stage identifiers
     const val STAGE_LOADED = "LOADED"

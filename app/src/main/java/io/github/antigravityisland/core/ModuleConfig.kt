@@ -14,6 +14,7 @@ data class ModuleConfigSnapshot(
     val islandForUnknown: Boolean = true,
     val floatOnNeedsYou: Boolean = true,
     val floatOnFinished: Boolean = true,
+    val showMultiTaskBadge: Boolean = true,
     val islandTimeoutSec: Int = 20,
     val centerLeftText: Boolean = true,
     val islandAnimations: Boolean = true,
@@ -37,6 +38,7 @@ object ModuleConfig {
     const val KEY_ISLAND_UNKNOWN = "island_unknown"
     const val KEY_FLOAT_NEEDS_YOU = "float_needs_you"
     const val KEY_FLOAT_FINISHED = "float_finished"
+    const val KEY_MULTI_TASK_BADGE = "show_multi_task_badge"
     const val KEY_ISLAND_TIMEOUT = "island_timeout_sec"
     const val KEY_CENTER_LEFT_TEXT = "center_left_text"
     const val KEY_ISLAND_ANIMATIONS = "island_animations"
@@ -141,6 +143,7 @@ object ModuleConfig {
             islandForUnknown = prefs.getBoolean(KEY_ISLAND_UNKNOWN, true),
             floatOnNeedsYou = prefs.getBoolean(KEY_FLOAT_NEEDS_YOU, true),
             floatOnFinished = prefs.getBoolean(KEY_FLOAT_FINISHED, true),
+            showMultiTaskBadge = prefs.getBoolean(KEY_MULTI_TASK_BADGE, true),
             islandTimeoutSec = coercedTimeout,
             centerLeftText = prefs.getBoolean(KEY_CENTER_LEFT_TEXT, true),
             islandAnimations = prefs.getBoolean(KEY_ISLAND_ANIMATIONS, true),
@@ -166,6 +169,7 @@ object ModuleConfig {
             .putBoolean(KEY_ISLAND_UNKNOWN, snapshot.islandForUnknown)
             .putBoolean(KEY_FLOAT_NEEDS_YOU, snapshot.floatOnNeedsYou)
             .putBoolean(KEY_FLOAT_FINISHED, snapshot.floatOnFinished)
+            .putBoolean(KEY_MULTI_TASK_BADGE, snapshot.showMultiTaskBadge)
             .putInt(KEY_ISLAND_TIMEOUT, snapshot.islandTimeoutSec)
             .putBoolean(KEY_CENTER_LEFT_TEXT, snapshot.centerLeftText)
             .putBoolean(KEY_ISLAND_ANIMATIONS, snapshot.islandAnimations)

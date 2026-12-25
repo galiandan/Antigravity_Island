@@ -2,8 +2,6 @@ package io.github.antigravityisland.core
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNotNull
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -54,32 +52,28 @@ class AgentStateTrackerTest {
     }
 
     @Test
-    fun storesAndMatchesL2RuntimeState() {
+    fun retainsOnlyLiveKeysWhenNotificationsSwipedAway() {
         val tracker = AgentStateTracker()
-        tracker.updateRuntimeState(
-            AgentEvent(
-                key = "rt-1",
-                stage = AgentStage.RUNNING,
-                projectOrTitle = "payments-api",
-                summary = "Testing",
-                stepCurrent = 2,
-                stepTotal = 4,
-                source = "l2_runtime",
-            )
+        tracker.recordEvent(
+            AgentEvent(key = "k1", stage = AgentStage.NEEDS_YOU, projectOrTitle = "p1", summary = "s1")
         )
-        val matched = tracker.findRuntimeState("notif-99", "payments-api")
-        assertNotNull(matched)
-        assertEquals(2, matched!!.stepCurrent)
-        assertEquals(4, matched.stepTotal)
+        tracker.recordEvent(
+            AgentEvent(key = "k2", stage = AgentStage.NEEDS_YOU, projectOrTitle = "p2", summary = "s2")
+        )
+        tracker.recordEvent(
+            AgentEvent(key = "k3", stage = AgentStage.FINISHED, projectOrTitle = "p3", summary = "done")
+        )
+        assertEquals(2, tracker.pendingNeedsYouCount())
 
-        tracker.updateRuntimeState(
-            AgentEvent(
-                key = "rt-1",
-                stage = AgentStage.FINISHED,
-                projectOrTitle = "payments-api",
-                summary = "Done",
-            )
+        // Simulate user swiping k1 and k3 directly from the shade
+        tracker.retainActiveKeys(setOf("k2"))
+        assertEquals(1, tracker.pendingNeedsYouCount())
+        assertEquals(1, tracker.activeCount())
+
+        // k3 re-posting after being swiped away should not be treated as a duplicate finished float
+        val (_, dupAfterReconcile) = tracker.recordEvent(
+            AgentEvent(key = "k3", stage = AgentStage.FINISHED, projectOrTitle = "p3", summary = "done")
         )
-        assertNull(tracker.findRuntimeState("notif-99", "payments-api"))
+        assertFalse(dupAfterReconcile)
     }
 }

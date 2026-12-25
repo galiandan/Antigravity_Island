@@ -63,17 +63,30 @@ object HookHelper {
         clazz: Class<*>,
         idPrefix: String,
         interceptor: XposedInterface.Hooker,
-    ): Int {
-        var count = 0
-        val ctors = runCatching { clazz.declaredConstructors }.getOrNull() ?: return 0
+    ): Int = hookAllConstructorsReturningHandles(module, clazz, idPrefix, interceptor).size
+
+    fun hookAllConstructorsReturningHandles(
+        module: XposedModule,
+        clazz: Class<*>,
+        idPrefix: String,
+        interceptor: XposedInterface.Hooker,
+    ): List<XposedInterface.HookHandle> {
+        val result = ArrayList<XposedInterface.HookHandle>()
+        val ctors = runCatching { clazz.declaredConstructors }.getOrNull() ?: return result
         ctors.forEachIndexed { idx, ctor ->
             runCatching { ctor.isAccessible = true }
             val id = "$idPrefix:${ctor.parameterTypes.size}:$idx"
-            if (hookMethod(module, ctor, id, interceptor = interceptor) != null) {
-                count++
-            }
+            hookMethod(module, ctor, id, interceptor = interceptor)?.let(result::add)
         }
-        return count
+        return result
+    }
+
+    fun unhookHandles(targets: Collection<XposedInterface.HookHandle>) {
+        if (targets.isEmpty()) return
+        synchronized(handles) {
+            handles.removeAll(targets.toSet())
+        }
+        targets.forEach { h -> runCatching { h.unhook() } }
     }
 
     fun unhookAll() {

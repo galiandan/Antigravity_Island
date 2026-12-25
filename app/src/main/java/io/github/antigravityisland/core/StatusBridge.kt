@@ -253,83 +253,22 @@ object StatusBridge {
         }
     }
 
-    /** Registers ping responder in Antigravity process to replay buffered dumps/logs. */
+    /** Registers ping responder in hooked processes to replay buffered dumps/logs. */
     fun registerPingResponder(ctx: Context) {
-        registerReceiversInternal(ctx, includeRuntimeState = false, onRuntimeState = {})
-    }
-
-    /** Registers ping responder + future L2 runtime-state receiver inside SystemUI. */
-    fun registerSystemUiReceivers(
-        ctx: Context,
-        onRuntimeState: (AgentEvent) -> Unit,
-    ) {
-        registerReceiversInternal(ctx, includeRuntimeState = true, onRuntimeState = onRuntimeState)
-    }
-
-    fun unregister() {
-        val receiver = registeredReceiver
-        val ctx = registeredContext
-        registeredReceiver = null
-        registeredContext = null
-        responderRegistered = false
-        liveUiUntilElapsedMs = 0L
-        if (receiver != null && ctx != null) {
-            runCatching { ctx.unregisterReceiver(receiver) }
-        }
-    }
-
-    private fun registerReceiversInternal(
-        ctx: Context,
-        includeRuntimeState: Boolean,
-        onRuntimeState: (AgentEvent) -> Unit,
-    ) {
         if (responderRegistered) return
         val appCtx = ctx.applicationContext ?: ctx
         val receiver = object : BroadcastReceiver() {
             override fun onReceive(context: Context?, intent: Intent?) {
                 val replyCtx = context ?: appCtx
-                when (intent?.action) {
-                    Constants.ACTION_REQUEST_STATUS -> {
-                        liveUiUntilElapsedMs = SystemClock.elapsedRealtime() + LIVE_UI_WINDOW_MS
-                        if (!intent.getBooleanExtra(Constants.EXTRA_SILENT_TOUCH, false)) {
-                            replayBuffers(replyCtx)
-                        }
-                    }
-                    Constants.ACTION_RUNTIME_STATE -> if (includeRuntimeState) {
-                        val rtKey = intent.getStringExtra(Constants.EXTRA_RT_KEY) ?: return
-                        val stageName = intent.getStringExtra(Constants.EXTRA_RT_STAGE) ?: "RUNNING"
-                        val stage = runCatching { AgentStage.valueOf(stageName) }.getOrDefault(AgentStage.RUNNING)
-                        val title = intent.getStringExtra(Constants.EXTRA_RT_TITLE).orEmpty()
-                        val summary = intent.getStringExtra(Constants.EXTRA_RT_SUMMARY).orEmpty()
-                        val step = if (intent.hasExtra(Constants.EXTRA_RT_STEP)) {
-                            intent.getIntExtra(Constants.EXTRA_RT_STEP, 0)
-                        } else null
-                        val total = if (intent.hasExtra(Constants.EXTRA_RT_TOTAL)) {
-                            intent.getIntExtra(Constants.EXTRA_RT_TOTAL, 0)
-                        } else null
-                        val startMs = if (intent.hasExtra(Constants.EXTRA_RT_START_MS)) {
-                            intent.getLongExtra(Constants.EXTRA_RT_START_MS, 0L)
-                        } else null
-                        onRuntimeState(
-                            AgentEvent(
-                                key = rtKey,
-                                stage = stage,
-                                projectOrTitle = title.ifBlank { "Antigravity" },
-                                summary = summary,
-                                stepCurrent = step,
-                                stepTotal = total,
-                                startTimeMs = startMs,
-                                source = "l2_runtime",
-                            )
-                        )
+                if (intent?.action == Constants.ACTION_REQUEST_STATUS) {
+                    liveUiUntilElapsedMs = SystemClock.elapsedRealtime() + LIVE_UI_WINDOW_MS
+                    if (!intent.getBooleanExtra(Constants.EXTRA_SILENT_TOUCH, false)) {
+                        replayBuffers(replyCtx)
                     }
                 }
             }
         }
-        val filter = IntentFilter().apply {
-            addAction(Constants.ACTION_REQUEST_STATUS)
-            if (includeRuntimeState) addAction(Constants.ACTION_RUNTIME_STATE)
-        }
+        val filter = IntentFilter(Constants.ACTION_REQUEST_STATUS)
         val registered = runCatching {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                 appCtx.registerReceiver(receiver, filter, Context.RECEIVER_EXPORTED)
@@ -343,6 +282,18 @@ object StatusBridge {
             responderRegistered = true
             registeredReceiver = receiver
             registeredContext = appCtx
+        }
+    }
+
+    fun unregister() {
+        val receiver = registeredReceiver
+        val ctx = registeredContext
+        registeredReceiver = null
+        registeredContext = null
+        responderRegistered = false
+        liveUiUntilElapsedMs = 0L
+        if (receiver != null && ctx != null) {
+            runCatching { ctx.unregisterReceiver(receiver) }
         }
     }
 
