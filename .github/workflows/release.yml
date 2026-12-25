@@ -1,4 +1,4 @@
-name: Build and Release APK
+name: Publish Release
 
 on:
   push:
@@ -7,65 +7,60 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "Release tag to upload APK to (e.g. v0.3.0)"
+        description: "Release tag to publish/update (e.g. v0.4.0)"
         required: true
-        default: "v0.3.0"
         type: string
 
 permissions:
   contents: write
 
 jobs:
-  release:
+  publish:
     runs-on: ubuntu-latest
     env:
-      APK_PATH: app/build/outputs/apk/release/app-release.apk
       RELEASE_TAG: ${{ github.event.inputs.tag || github.ref_name }}
+      APK_PATH: .release-assets/app-release.apk
+      NOTES_FILE: RELEASE_NOTES.md
 
     steps:
-      - name: Checkout repository
+      - name: Checkout tag/branch (for release notes)
         uses: actions/checkout@v4
-
-      - name: Set up JDK 21
-        uses: actions/setup-java@v4
         with:
-          distribution: temurin
-          java-version: "21"
+          fetch-depth: 1
 
-      - name: Install Android SDK 37
+      - name: Checkout prebuilt APK from release-assets branch
+        uses: actions/checkout@v4
+        with:
+          ref: release-assets
+          path: .release-assets
+          fetch-depth: 1
+
+      - name: Verify APK
         run: |
-          SDKMANAGER="${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager"
-          yes | "$SDKMANAGER" --licenses >/dev/null || true
-          "$SDKMANAGER" "platforms;android-37.0" "build-tools;37.0.0"
-
-      - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v4
-
-      - name: Grant execute permission for gradlew
-        run: chmod +x gradlew
-
-      - name: Run unit tests and build release APK
-        run: ./gradlew testDebugUnitTest assembleRelease --stacktrace
-
-      - name: Upload APK as workflow artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: Antigravity_Island-${{ env.RELEASE_TAG }}-release
-          path: ${{ env.APK_PATH }}
-          if-no-files-found: error
+          if [ ! -f "$APK_PATH" ]; then
+            echo "Missing prebuilt APK at $APK_PATH on release-assets branch"
+            exit 1
+          fi
+          ls -lh "$APK_PATH"
+          sha256sum "$APK_PATH"
 
       - name: Create or update GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if [ ! -f "$APK_PATH" ]; then
-            echo "Release APK not found at $APK_PATH"
-            exit 1
-          fi
           if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
             gh release upload "$RELEASE_TAG" "$APK_PATH" --clobber
+            if [ -f "$NOTES_FILE" ]; then
+              gh release edit "$RELEASE_TAG" --notes-file "$NOTES_FILE"
+            fi
           else
-            gh release create "$RELEASE_TAG" "$APK_PATH" \
-              --title "$RELEASE_TAG" \
-              --generate-notes
+            if [ -f "$NOTES_FILE" ]; then
+              gh release create "$RELEASE_TAG" "$APK_PATH" \
+                --title "$RELEASE_TAG" \
+                --notes-file "$NOTES_FILE"
+            else
+              gh release create "$RELEASE_TAG" "$APK_PATH" \
+                --title "$RELEASE_TAG" \
+                --generate-notes
+            fi
           fi
