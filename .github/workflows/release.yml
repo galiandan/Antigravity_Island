@@ -52,22 +52,30 @@ jobs:
           # shellcheck disable=SC1090
           source "$META_PATH"
           echo "Release tag: $RELEASE_TAG | Asset TAG=${TAG:-} VERSION_NAME=${VERSION_NAME:-} VERSION_CODE=${VERSION_CODE:-}"
-          if [ "${TAG:-}" != "$RELEASE_TAG" ] || [ "v${VERSION_NAME:-}" != "$RELEASE_TAG" ]; then
-            echo "ERROR: release-assets version mismatch! Expected $RELEASE_TAG, got TAG=${TAG:-} VERSION_NAME=${VERSION_NAME:-}"
+          if [ -z "${VERSION_CODE:-}" ] || [ "${TAG:-}" != "$RELEASE_TAG" ] || [ "v${VERSION_NAME:-}" != "$RELEASE_TAG" ]; then
+            echo "ERROR: release-assets version mismatch! Expected $RELEASE_TAG, got TAG=${TAG:-} VERSION_NAME=${VERSION_NAME:-} VERSION_CODE=${VERSION_CODE:-}"
             exit 1
           fi
 
           AAPT2="$(find "${ANDROID_HOME:-/usr/local/lib/android/sdk}/build-tools" -maxdepth 2 -name aapt2 2>/dev/null | sort -V | tail -n 1 || true)"
           if [ -n "$AAPT2" ]; then
-            APK_VER="$("$AAPT2" dump badging "$APK_PATH" | sed -n "s/.*versionName='\([^']*\)'.*/\1/p" | head -n 1)"
-            echo "Verified APK binary versionName=$APK_VER"
-            if [ "$APK_VER" != "${RELEASE_TAG#v}" ]; then
-              echo "ERROR: APK binary versionName ($APK_VER) != tag (${RELEASE_TAG#v})"
+            ALL_BADGING="$("$AAPT2" dump badging "$APK_PATH")"
+            APK_ID="$(printf '%s\n' "$ALL_BADGING" | sed -n "s/^package: name='\([^']*\)'.*/\1/p" | sed -n '1p')"
+            APK_VER="$(printf '%s\n' "$ALL_BADGING" | sed -n "s/.*versionName='\([^']*\)'.*/\1/p" | sed -n '1p')"
+            APK_CODE="$(printf '%s\n' "$ALL_BADGING" | sed -n "s/.*versionCode='\([^']*\)'.*/\1/p" | sed -n '1p')"
+            echo "Verified APK binary id=$APK_ID versionName=$APK_VER versionCode=$APK_CODE"
+            if [ "$APK_ID" != "io.github.galiandan.antigravityisland" ] || [ "$APK_VER" != "${RELEASE_TAG#v}" ] || [ "$APK_CODE" != "$VERSION_CODE" ]; then
+              echo "ERROR: APK identity ($APK_ID / $APK_VER / $APK_CODE) does not match expected (io.github.galiandan.antigravityisland / ${RELEASE_TAG#v} / $VERSION_CODE)"
               exit 1
             fi
           else
             echo "aapt2 not preinstalled on runner; relied on SHA256SUMS.txt + RELEASE_META.env"
           fi
+
+          {
+            echo "VERSION_NAME=${VERSION_NAME}"
+            echo "VERSION_CODE=${VERSION_CODE}"
+          } >> "$GITHUB_ENV"
 
           ls -lh "$APK_PATH" "$SUMS_PATH"
 
@@ -92,3 +100,48 @@ jobs:
                 --generate-notes
             fi
           fi
+
+      - name: Sync Release to Xposed-Modules-Repo
+        env:
+          GH_TOKEN: ${{ secrets.XPOSED_REPO_TOKEN }}
+          XPOSED_REPO: Xposed-Modules-Repo/io.github.galiandan.antigravityisland
+        run: |
+          set -euo pipefail
+          if [ -z "${GH_TOKEN:-}" ]; then
+            echo "::notice::XPOSED_REPO_TOKEN not configured; skipping Xposed-Modules-Repo sync."
+            exit 0
+          fi
+
+          if [ -z "${VERSION_CODE:-}" ] || [ -z "${VERSION_NAME:-}" ]; then
+            # shellcheck disable=SC1090
+            source "$META_PATH"
+          fi
+
+          XPOSED_TAG="${VERSION_CODE}-${VERSION_NAME}"
+          XPOSED_TITLE="${VERSION_NAME}"
+          XPOSED_APK="/tmp/Antigravity_Island.apk"
+          cp "$APK_PATH" "$XPOSED_APK"
+
+          echo "Syncing release $XPOSED_TAG ($XPOSED_TITLE) to $XPOSED_REPO..."
+          if gh release view "$XPOSED_TAG" -R "$XPOSED_REPO" >/dev/null 2>&1; then
+            gh release upload "$XPOSED_TAG" "$XPOSED_APK" -R "$XPOSED_REPO" --clobber
+            if [ -f "$NOTES_FILE" ]; then
+              gh release edit "$XPOSED_TAG" -R "$XPOSED_REPO" --title "$XPOSED_TITLE" --notes-file "$NOTES_FILE"
+            else
+              gh release edit "$XPOSED_TAG" -R "$XPOSED_REPO" --title "$XPOSED_TITLE"
+            fi
+          else
+            if [ -f "$NOTES_FILE" ]; then
+              gh release create "$XPOSED_TAG" "$XPOSED_APK" -R "$XPOSED_REPO" \
+                --target main \
+                --title "$XPOSED_TITLE" \
+                --notes-file "$NOTES_FILE"
+            else
+              gh release create "$XPOSED_TAG" "$XPOSED_APK" -R "$XPOSED_REPO" \
+                --target main \
+                --title "$XPOSED_TITLE" \
+                --notes "Release ${XPOSED_TITLE}"
+            fi
+          fi
+          echo "Successfully synced $XPOSED_TAG to $XPOSED_REPO"
+

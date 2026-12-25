@@ -1,6 +1,7 @@
 # Antigravity_Island（反重力岛）
 
 [![Release](https://img.shields.io/github/v/release/galiandan/Antigravity_Island?style=flat-square&color=3482FF)](../../releases/latest)
+[![Xposed Repo](https://img.shields.io/badge/Xposed_Modules_Repo-io.github.galiandan.antigravityisland-2563EB?style=flat-square)](https://modules.lsposed.org/module/io.github.galiandan.antigravityisland)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg?style=flat-square)](LICENSE)
 ![Platform](https://img.shields.io/badge/HyperOS%204-Android%2017-orange?style=flat-square)
 ![Framework](https://img.shields.io/badge/libxposed-API%20102-blue?style=flat-square)
@@ -78,6 +79,8 @@
 ./scripts/release.sh --dry-run   # 仅本地校验与打包
 ./scripts/release.sh             # 校验并推送 release-assets 与版本 tag
 ```
+
+若在 GitHub 仓库 Secrets 中配置了 `XPOSED_REPO_TOKEN`（勾选 `public_repo` 的 Classic PAT），Actions 在发布主仓库 Release 后会自动同步至 `Xposed-Modules-Repo/io.github.galiandan.antigravityisland`（按 `<versionCode>-<versionName>` 打标并先上传 APK 再正式发布）。
 
 ## 开源协议
 
